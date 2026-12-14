@@ -1,4 +1,5 @@
-FROM python:3.12-slim
+# Imagem da API: Python 3.14 + uv, camada de dependências em cache e usuário sem privilégios.
+FROM python:3.14-slim
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 
@@ -13,12 +14,15 @@ COPY src ./src
 COPY README.md ./
 RUN uv sync --frozen --no-dev
 
+# Roda sem root.
 RUN useradd --system --uid 1001 app
 USER app
 
 ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000
+# Saudável quando /health responde.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
   CMD python -c "import urllib.request as u; u.urlopen('http://localhost:8000/health')" || exit 1
 
-CMD ["uvicorn", "lab.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Modo fábrica: a aplicação (e a chave do Gemini) só é criada ao subir o servidor.
+CMD ["uvicorn", "lab.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]

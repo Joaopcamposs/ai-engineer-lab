@@ -5,7 +5,7 @@ Cada fase = 1 branch/tag (`fase-00` ... `fase-15`), com objetivo, entregável, c
 Regra: só avança quando a verificação da fase passa. Gabaritos: `rh-copilot` (fases 1-7) e `chatbot-ai-assistant` (fases 6-11).
 
 ## Premissas
-- Python 3.12 + uv + ruff + pytest. Gemini como LLM padrão (já há chave); código atrás de uma interface fina para trocar de provedor.
+- Python 3.14 + uv + ruff + ty + pytest; código e identificadores em inglês, docstrings e comentários em português (ver `AGENTS.md`). Gemini como LLM padrão (já há chave); código atrás de uma interface fina para trocar de provedor.
 - Sem nome de empresa real, sem dados reais, licença MIT desde o commit 1.
 - Fontes de pesquisa são blogs de 2026: **confirmar versões e APIs na documentação oficial** antes de fixar dependências.
 

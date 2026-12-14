@@ -90,7 +90,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .msg { max-width: 88%; padding: 10px 14px; border-radius: var(--radius); overflow-wrap: anywhere; box-shadow: var(--shadow); animation: entra .18s ease-out; }
 .msg.user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 4px; white-space: pre-wrap; }
 .msg.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
-.msg.erro { border-color: var(--danger); color: var(--danger); }
+.msg.error { border-color: var(--danger); color: var(--danger); }
 .msg p + p, .msg p + ul, .msg ul + p, .msg h4 + p, .msg h4 + ul { margin-top: 8px; }
 .msg ul { margin: 0; padding-left: 20px; }
 .msg h4 { margin: 10px 0 2px; font: 700 1rem ui-rounded, system-ui, sans-serif; }

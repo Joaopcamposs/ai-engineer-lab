@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Trilha de estudo AI Engineer: assistente de RH, do hello world ao multi-agente"
 readme = "README.md"
 license = { text = "MIT" }
-requires-python = ">=3.12"
+requires-python = ">=3.14,<3.15"
 dependencies = [
     "fastapi>=0.168.1",
     "google-genai>=3.9.0",
@@ -17,7 +17,8 @@ dependencies = [
 dev = [
     "httpx>=0.29.0",
     "pytest>=8",
-    "ruff>=0.8",
+    "ruff>=0.15",
+    "ty>=0.0.26",
 ]
 
 [build-system]
@@ -29,12 +30,19 @@ packages = ["src/lab"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py314"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+select = ["E", "F", "I", "UP", "B", "D1"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D101", "D102", "D103"]
+
+[tool.ty.environment]
+python-version = "3.14"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-x --tb=short -q -m 'not integration'"
 markers = ["integration: chama a API real (custa tokens); rode com `make test-int`"]
+pythonpath = ["."]

@@ -16,7 +16,7 @@ make logs              # acompanha os logs
 make down              # para
 ```
 
-Sem Docker: `make install && make run`. Testes: `make test` (unitários, sem rede), `make test-int` (chama o Gemini de verdade, custa tokens), `make lint`.
+Sem Docker: `make install && make run`. Testes: `make test` (unitários, sem rede), `make test-int` (chama o Gemini de verdade, custa tokens), `make check` (ruff + ty).
 
 ## Front e identidade visual
 
@@ -27,13 +27,13 @@ Chat em HTML/CSS/JS puros (`src/lab/web/`), servido pelo próprio FastAPI na rai
 | Método | Rota | O que faz |
 |---|---|---|
 | GET | `/health` | status e modelo |
-| POST | `/v1/perguntar` | texto livre + tokens + latência |
-| POST | `/v1/extrair-ferias` | texto livre -> JSON validado (Pydantic) |
-| POST | `/v1/perguntar/stream` | resposta em SSE |
+| POST | `/v1/ask` | texto livre + tokens + latência |
+| POST | `/v1/extract-vacation` | texto livre -> JSON validado (Pydantic) |
+| POST | `/v1/ask/stream` | resposta em SSE |
 
 ```bash
-curl -X POST localhost:8000/v1/perguntar -H 'Content-Type: application/json' \
-  -d '{"pergunta": "O que é banco de horas?", "temperatura": 0.2}'
+curl -X POST localhost:8000/v1/ask -H 'Content-Type: application/json' \
+  -d '{"question": "O que é banco de horas?", "temperature": 0.2}'
 ```
 
 ## Progresso

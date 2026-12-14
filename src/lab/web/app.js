@@ -1,152 +1,154 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const chat = $("chat"), form = $("form"), entrada = $("entrada"), enviar = $("enviar");
-const AJUSTES = "lana.ajustes";
-let controlador = null; // AbortController da resposta em andamento
+const chat = $("chat"), form = $("form"), input = $("input"), sendButton = $("send");
+const SETTINGS_KEY = "lana.settings";
+const JSON_HEADERS = { "Content-Type": "application/json" };
+const PROVIDER_ERROR = "O provedor do modelo falhou. Tente de novo.";
+let controller = null; // AbortController da resposta em andamento
 
 /* ---------- Ajustes (persistidos no navegador) ---------- */
-const padrao = { temperatura: 0.7, system: "", stream: true };
-const ajustes = { ...padrao, ...JSON.parse(localStorage.getItem(AJUSTES) || "{}") };
-function salvarAjustes() { localStorage.setItem(AJUSTES, JSON.stringify(ajustes)); }
-function pintarAjustes() {
-  $("temperatura").value = ajustes.temperatura;
-  $("temp-valor").textContent = Number(ajustes.temperatura).toFixed(1);
-  $("system").value = ajustes.system;
-  $("stream").checked = ajustes.stream;
+const defaults = { temperature: 0.7, system: "", stream: true };
+const settings = { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") };
+function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+function renderSettings() {
+  $("temperature").value = settings.temperature;
+  $("temperature-value").textContent = Number(settings.temperature).toFixed(1);
+  $("system").value = settings.system;
+  $("stream").checked = settings.stream;
 }
-$("temperatura").addEventListener("input", (e) => {
-  ajustes.temperatura = Number(e.target.value);
-  $("temp-valor").textContent = ajustes.temperatura.toFixed(1);
-  salvarAjustes();
+$("temperature").addEventListener("input", (e) => {
+  settings.temperature = Number(e.target.value);
+  $("temperature-value").textContent = settings.temperature.toFixed(1);
+  saveSettings();
 });
-$("system").addEventListener("input", (e) => { ajustes.system = e.target.value; salvarAjustes(); });
-$("stream").addEventListener("change", (e) => { ajustes.stream = e.target.checked; salvarAjustes(); });
-$("abrir-ajustes").addEventListener("click", () => $("ajustes").showModal());
-pintarAjustes();
+$("system").addEventListener("input", (e) => { settings.system = e.target.value; saveSettings(); });
+$("stream").addEventListener("change", (e) => { settings.stream = e.target.checked; saveSettings(); });
+$("open-settings").addEventListener("click", () => $("settings").showModal());
+renderSettings();
 
-/* ---------- Renderização segura (texto escapado; só **negrito**, `código` e listas) ---------- */
-function escapar(t) {
-  return t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+/* ---------- Renderização segura (texto escapado; só markdown básico) ---------- */
+function escapeHtml(text) {
+  return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
-function inline(t) {
-  return escapar(t)
+function renderInline(text) {
+  return escapeHtml(text)
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[^*])\*(?!\s)([^*]+?)\*(?!\*)/g, "$1<em>$2</em>")
     .replace(/`([^`]+)`/g, "<code>$1</code>");
 }
-function markdown(texto) {
-  const blocos = [];
-  let lista = [];
-  const fecharLista = () => { if (lista.length) { blocos.push(`<ul>${lista.join("")}</ul>`); lista = []; } };
-  for (const linha of texto.split("\n")) {
-    const item = linha.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
-    if (item) { lista.push(`<li>${inline(item[1])}</li>`); continue; }
-    fecharLista();
-    const titulo = linha.match(/^\s{0,3}#{1,6}\s+(.*)$/);
-    if (titulo) blocos.push(`<h4>${inline(titulo[1])}</h4>`);
-    else if (/^\s*([-*_])\1{2,}\s*$/.test(linha)) blocos.push("<hr>");
-    else if (linha.trim()) blocos.push(`<p>${inline(linha)}</p>`);
+function renderMarkdown(text) {
+  const blocks = [];
+  let items = [];
+  const closeList = () => { if (items.length) { blocks.push(`<ul>${items.join("")}</ul>`); items = []; } };
+  for (const line of text.split("\n")) {
+    const item = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
+    if (item) { items.push(`<li>${renderInline(item[1])}</li>`); continue; }
+    closeList();
+    const heading = line.match(/^\s{0,3}#{1,6}\s+(.*)$/);
+    if (heading) blocks.push(`<h4>${renderInline(heading[1])}</h4>`);
+    else if (/^\s*([-*_])\1{2,}\s*$/.test(line)) blocks.push("<hr>");
+    else if (line.trim()) blocks.push(`<p>${renderInline(line)}</p>`);
   }
-  fecharLista();
-  return blocos.join("");
+  closeList();
+  return blocks.join("");
 }
 
 /* ---------- Mensagens ---------- */
-function rolar() { chat.scrollTop = chat.scrollHeight; }
-function mensagem(tipo, texto = "") {
-  $("vazio")?.remove();
+function scrollToEnd() { chat.scrollTop = chat.scrollHeight; }
+function addMessage(kind, text = "") {
+  $("empty")?.remove();
   const el = document.createElement("div");
-  el.className = `msg ${tipo}`;
-  if (tipo === "user") el.textContent = texto;
-  else if (texto) el.innerHTML = markdown(texto);
+  el.className = `msg ${kind}`;
+  if (kind === "user") el.textContent = text;
+  else if (text) el.innerHTML = renderMarkdown(text);
   chat.appendChild(el);
-  rolar();
+  scrollToEnd();
   return el;
 }
-function digitando(el) { el.innerHTML = '<span class="typing" aria-label="Lana está digitando"><i></i><i></i><i></i></span>'; }
-function erro(el, texto) { el.className = "msg bot erro"; el.textContent = texto; }
+function showTyping(el) { el.innerHTML = '<span class="typing" aria-label="Lana está digitando"><i></i><i></i><i></i></span>'; }
+function showError(el, text) { el.className = "msg bot error"; el.textContent = text; }
 
 /* ---------- Chamadas à API ---------- */
-function corpo(pergunta) {
-  const c = { pergunta, temperatura: ajustes.temperatura };
-  if (ajustes.system.trim()) c.system = ajustes.system.trim();
-  return JSON.stringify(c);
+function requestBody(question) {
+  const body = { question, temperature: settings.temperature };
+  if (settings.system.trim()) body.system = settings.system.trim();
+  return JSON.stringify(body);
 }
-const CABECALHOS = { "Content-Type": "application/json" };
 
-async function respostaCompleta(pergunta, el, sinal) {
-  const r = await fetch("/v1/perguntar", { method: "POST", headers: CABECALHOS, body: corpo(pergunta), signal: sinal });
-  if (!r.ok) throw new Error(r.status === 502 ? "O provedor do modelo falhou. Tente de novo." : `Erro ${r.status}`);
-  const d = await r.json();
-  el.innerHTML = d.texto ? markdown(d.texto) : "<p><em>(resposta vazia)</em></p>";
+async function fetchFullAnswer(question, el, signal) {
+  const res = await fetch("/v1/ask", { method: "POST", headers: JSON_HEADERS, body: requestBody(question), signal });
+  if (!res.ok) throw new Error(res.status === 502 ? PROVIDER_ERROR : `Erro ${res.status}`);
+  const data = await res.json();
+  el.innerHTML = data.text ? renderMarkdown(data.text) : "<p><em>(resposta vazia)</em></p>";
   const meta = document.createElement("div");
   meta.className = "meta";
-  meta.textContent = `${d.modelo} · ${d.tokens_total} tokens · ${d.latencia_s.toFixed(2)}s · ${d.motivo_parada}`;
+  meta.textContent = `${data.model} · ${data.total_tokens} tokens · ${data.latency_s.toFixed(2)}s · ${data.stop_reason}`;
   el.appendChild(meta);
 }
 
-async function respostaStream(pergunta, el, sinal) {
-  const r = await fetch("/v1/perguntar/stream", { method: "POST", headers: CABECALHOS, body: corpo(pergunta), signal: sinal });
-  if (!r.ok) throw new Error(`Erro ${r.status}`);
-  const leitor = r.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "", texto = "";
+async function fetchStreamedAnswer(question, el, signal) {
+  const res = await fetch("/v1/ask/stream", { method: "POST", headers: JSON_HEADERS, body: requestBody(question), signal });
+  if (!res.ok) throw new Error(`Erro ${res.status}`);
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "", text = "";
   for (;;) {
-    const { value, done } = await leitor.read();
+    const { value, done } = await reader.read();
     if (done) break;
     buffer += value;
-    const eventos = buffer.split("\n\n");
-    buffer = eventos.pop();
-    for (const ev of eventos) {
-      const tipo = (ev.match(/^event: (.*)$/m) || [])[1];
-      const dados = (ev.match(/^data: (.*)$/m) || [])[1];
-      if (tipo === "erro") throw new Error("O provedor do modelo falhou. Tente de novo.");
-      if (tipo || !dados) continue;
-      texto += JSON.parse(dados).texto;
-      el.innerHTML = markdown(texto);
-      rolar();
+    const events = buffer.split("\n\n");
+    buffer = events.pop();
+    for (const raw of events) {
+      const type = (raw.match(/^event: (.*)$/m) || [])[1];
+      const data = (raw.match(/^data: (.*)$/m) || [])[1];
+      if (type === "error") throw new Error(PROVIDER_ERROR);
+      if (type || !data) continue;
+      text += JSON.parse(data).text;
+      el.innerHTML = renderMarkdown(text);
+      scrollToEnd();
     }
   }
-  if (!texto) el.innerHTML = "<p><em>(resposta vazia)</em></p>";
+  if (!text) el.innerHTML = "<p><em>(resposta vazia)</em></p>";
 }
 
 /* ---------- Envio ---------- */
-function ocupado(sim) {
-  enviar.textContent = sim ? "Parar" : "Enviar";
-  enviar.classList.toggle("primary", !sim);
+function setBusy(busy) {
+  sendButton.textContent = busy ? "Parar" : "Enviar";
+  sendButton.classList.toggle("primary", !busy);
 }
-async function perguntar(pergunta) {
-  mensagem("user", pergunta);
-  const el = mensagem("bot");
-  digitando(el);
-  controlador = new AbortController();
-  ocupado(true);
+async function ask(question) {
+  addMessage("user", question);
+  const el = addMessage("bot");
+  showTyping(el);
+  controller = new AbortController();
+  setBusy(true);
   try {
-    await (ajustes.stream ? respostaStream : respostaCompleta)(pergunta, el, controlador.signal);
+    await (settings.stream ? fetchStreamedAnswer : fetchFullAnswer)(question, el, controller.signal);
   } catch (e) {
     if (e.name === "AbortError") { if (el.querySelector(".typing")) el.remove(); }
-    else erro(el, e.message || "Falha de rede.");
+    else showError(el, e.message || "Falha de rede.");
   } finally {
-    controlador = null;
-    ocupado(false);
-    entrada.focus();
+    controller = null;
+    setBusy(false);
+    input.focus();
   }
 }
 
+function growInput() { input.style.height = "auto"; input.style.height = `${Math.min(input.scrollHeight, 160)}px`; }
+
 form.addEventListener("submit", (e) => {
   e.preventDefault();
-  if (controlador) { controlador.abort(); return; }
-  const pergunta = entrada.value.trim();
-  if (!pergunta) return;
-  entrada.value = "";
-  crescer();
-  perguntar(pergunta);
+  if (controller) { controller.abort(); return; }
+  const question = input.value.trim();
+  if (!question) return;
+  input.value = "";
+  growInput();
+  ask(question);
 });
-entrada.addEventListener("keydown", (e) => {
+input.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
 });
-function crescer() { entrada.style.height = "auto"; entrada.style.height = `${Math.min(entrada.scrollHeight, 160)}px`; }
-entrada.addEventListener("input", crescer);
-document.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => perguntar(c.textContent)));
-$("novo").addEventListener("click", () => { controlador?.abort(); location.reload(); });
-entrada.focus();
+input.addEventListener("input", growInput);
+document.querySelectorAll(".chip").forEach((chip) => chip.addEventListener("click", () => ask(chip.textContent)));
+$("new-chat").addEventListener("click", () => { controller?.abort(); location.reload(); });
+input.focus();

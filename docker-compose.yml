@@ -1,3 +1,4 @@
+# Sobe a API (e o chat) em http://localhost:${API_PORT:-8000}. A chave vem do .env, não da imagem.
 services:
   api:
     build: .

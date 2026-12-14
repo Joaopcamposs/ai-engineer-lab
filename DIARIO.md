@@ -33,3 +33,12 @@
 - Bug achado: títulos (`###`), separadores (`---`) e itálico apareciam literais. Corrigido no render de markdown, com teste de XSS mantido.
 - Pegadinha de Docker: editei o código e o navegador continuou com o JS antigo, porque a imagem tem uma **cópia** de `src/`. É preciso `make up` (rebuild) a cada mudança no front. Idéia para depois: volume em dev ou `make run` (uvicorn com reload) para iterar sem rebuild.
 - Abortar logo no início remove a bolha vazia (ainda só com o "digitando"), por design.
+
+## Refatoração: padrões de código (antes da fase 2)
+- Esqueci de passar as convenções dos meus outros projetos; trouxe as regras dos `AGENTS.md` do repertorio e do kontas e as registrei no `AGENTS.md` deste repo.
+- **Código em inglês, docstrings e comentários em português.** Isso valeu também para o contrato da API (`question`, `text`, `input_tokens`, `stop_reason`...), as rotas (`/v1/ask`, `/v1/extract-vacation`) e o JS do front. Textos que o usuário vê (prompt da Lana, UI) seguem em português.
+- Comportamento com dependência virou classe com injeção: `LLM(client, model)` em vez de funções que criam o cliente. O `LLM` fica em `app.state` e os routers o recebem por `Depends`; nos testes injeto um LLM sobre um SDK falso, sem `dependency_overrides` nem `lru_cache` global.
+- `create_app()` é uma fábrica e o uvicorn sobe com `--factory`: nada é criado no import, então importar o módulo não exige a chave.
+- Estrutura em camadas: `routers/` (HTTP), `services/` (LLM), `schemas.py`, `settings.py` (dataclass imutável), `errors.py`, `deps.py`.
+- Rigor: Python 3.14, ruff com `D1` (docstring em tudo), `ty` para tipos (`make check`), `StrEnum` para os eventos SSE, `logging` no lugar de silêncio nos erros do provedor.
+- Decisão registrada: sem `Protocol` nem camadas extras até a complexidade pedir (regra do repertorio).
