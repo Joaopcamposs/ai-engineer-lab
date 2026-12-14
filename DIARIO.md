@@ -26,4 +26,10 @@
 - Estilo: mesma linguagem dos apps irmãos (variáveis CSS, escuro por padrão, claro pelo sistema, raio 14px, fonte arredondada, glow no topo). Cor própria: coral, e logo próprio (balão com "L" e faísca).
 - Render de markdown mínimo e seguro: escapa HTML antes de aplicar negrito, código e listas (testado com `<script>`).
 - A UI avisa que a fase 1 não tem memória; a fase 2 resolve isso.
-- Verificação: testes da API para o front e os estáticos, screenshots headless nos dois temas, parser de SSE do front testado contra a API real. **Não** foi feito clique no navegador (a extensão não estava conectada).
+- Verificação: testes da API para o front e os estáticos, screenshots headless nos dois temas, parser de SSE do front testado contra a API real. Depois, com a extensão conectada, testei no Chrome de verdade (ver abaixo).
+
+## Fase 1.3: teste no navegador real
+- Testado no Chrome: carga da página, sugestão clicável, digitação + Enter, streaming com lista em markdown, **Parar** no meio da resposta (texto congela, bolha parcial fica, botão volta), diálogo de ajustes, streaming desligado (linha `modelo · tokens · latência · motivo`), ajustes persistidos, console sem erros.
+- Bug achado: títulos (`###`), separadores (`---`) e itálico apareciam literais. Corrigido no render de markdown, com teste de XSS mantido.
+- Pegadinha de Docker: editei o código e o navegador continuou com o JS antigo, porque a imagem tem uma **cópia** de `src/`. É preciso `make up` (rebuild) a cada mudança no front. Idéia para depois: volume em dev ou `make run` (uvicorn com reload) para iterar sem rebuild.
+- Abortar logo no início remove a bolha vazia (ainda só com o "digitando"), por design.

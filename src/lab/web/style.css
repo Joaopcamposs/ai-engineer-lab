@@ -91,8 +91,11 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .msg.user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 4px; white-space: pre-wrap; }
 .msg.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
 .msg.erro { border-color: var(--danger); color: var(--danger); }
-.msg p + p, .msg p + ul, .msg ul + p { margin-top: 8px; }
+.msg p + p, .msg p + ul, .msg ul + p, .msg h4 + p, .msg h4 + ul { margin-top: 8px; }
 .msg ul { margin: 0; padding-left: 20px; }
+.msg h4 { margin: 10px 0 2px; font: 700 1rem ui-rounded, system-ui, sans-serif; }
+.msg h4:first-child { margin-top: 0; }
+.msg hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; }
 .msg code { background: var(--surface-2); padding: 1px 6px; border-radius: 6px; font-size: .9em; }
 .meta { margin-top: 6px; color: var(--muted); font-size: .75rem; }
 .typing { display: inline-flex; gap: 4px; padding: 4px 0; }

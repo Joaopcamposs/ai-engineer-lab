@@ -32,6 +32,7 @@ function escapar(t) {
 function inline(t) {
   return escapar(t)
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*(?!\s)([^*]+?)\*(?!\*)/g, "$1<em>$2</em>")
     .replace(/`([^`]+)`/g, "<code>$1</code>");
 }
 function markdown(texto) {
@@ -42,7 +43,10 @@ function markdown(texto) {
     const item = linha.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
     if (item) { lista.push(`<li>${inline(item[1])}</li>`); continue; }
     fecharLista();
-    if (linha.trim()) blocos.push(`<p>${inline(linha)}</p>`);
+    const titulo = linha.match(/^\s{0,3}#{1,6}\s+(.*)$/);
+    if (titulo) blocos.push(`<h4>${inline(titulo[1])}</h4>`);
+    else if (/^\s*([-*_])\1{2,}\s*$/.test(linha)) blocos.push("<hr>");
+    else if (linha.trim()) blocos.push(`<p>${inline(linha)}</p>`);
   }
   fecharLista();
   return blocos.join("");
