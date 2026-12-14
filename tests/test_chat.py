@@ -1,6 +1,7 @@
 """Testes da conversa com memória (fase 2): histórico, isolamento, resumo e consistência."""
 
 import os
+from dataclasses import replace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,7 +13,7 @@ from lab.services.conversation import ConversationService, SessionBusyError, Str
 from lab.services.llm import LLM
 from lab.services.memory import SessionStore
 from lab.settings import Settings
-from tests.conftest import FakeModels
+from tests.conftest import DEFAULT_USER, USER_HEADER, FakeModels
 
 
 def chat(client: TestClient, message: str, session_id: str | None = None) -> dict:
@@ -29,8 +30,12 @@ def texts(contents: list) -> list[str]:
 
 def test_follow_up_sends_the_whole_history(client: TestClient, models: FakeModels) -> None:
     first = chat(client, "Meu nome é Carla")
-    chat(client, "Qual é o meu nome?", first["session_id"])
-    assert texts(models.calls[-1].contents) == ["Meu nome é Carla", "ola", "Qual é o meu nome?"]
+    chat(client, "Qual é a minha cor favorita?", first["session_id"])
+    assert texts(models.calls[-1].contents) == [
+        "Meu nome é Carla",
+        "ola",
+        "Qual é a minha cor favorita?",
+    ]
 
 
 def test_sessions_are_isolated(client: TestClient, models: FakeModels) -> None:
@@ -99,7 +104,7 @@ def test_empty_answer_does_not_pollute_the_history(client: TestClient, models: F
 
 def test_busy_session_is_409(client: TestClient, conversation: ConversationService) -> None:
     session_id = chat(client, "oi")["session_id"]
-    session = conversation.get_session(session_id)
+    session = conversation.get_session(session_id, "ana")
     assert session.lock.acquire(blocking=False)
     try:
         res = client.post("/v1/chat", json={"message": "outra", "session_id": session_id})
@@ -121,29 +126,30 @@ def test_stream_emits_session_chunks_and_done(client: TestClient) -> None:
 def test_aborted_stream_leaves_a_consistent_unlocked_session(
     conversation: ConversationService,
 ) -> None:
-    stream = conversation.reply_stream("oi")
+    stream = conversation.reply_stream("oi", "ana")
     started = next(stream)
     assert isinstance(started, StreamStarted)
     session_id = started.session_id
     next(stream)  # primeiro pedaço
     stream.close()  # cliente desconectou
-    assert conversation.get_session(session_id).messages == []
-    conversation.reply("de novo", session_id)  # a trava foi liberada
+    assert conversation.get_session(session_id, "ana").messages == []
+    conversation.reply("de novo", "ana", session_id)  # a trava foi liberada
 
 
 def test_service_rejects_concurrent_turns(llm: LLM) -> None:
     conversation = ConversationService(llm, SessionStore(5), limit_tokens=1000, keep_messages=4)
-    session_id = conversation.reply("oi").session_id
-    session = conversation.get_session(session_id)
+    session_id = conversation.reply("oi", "ana").session_id
+    session = conversation.get_session(session_id, "ana")
     session.lock.acquire()
     with pytest.raises(SessionBusyError):
-        conversation.reply("outra", session_id)
+        conversation.reply("outra", "ana", session_id)
 
 
 @pytest.mark.integration
 @pytest.mark.skipif(not os.getenv("GOOGLE_API_KEY"), reason="sem GOOGLE_API_KEY")
-def test_real_gemini_remembers_the_name() -> None:
-    client = TestClient(create_app(settings=Settings.from_env()))
-    first = chat(client, "Meu nome é Carla. Responda só 'ok'.")
-    second = chat(client, "Qual é o meu nome?", first["session_id"])
-    assert "Carla" in second["text"]
+def test_real_gemini_remembers_a_fact() -> None:
+    settings = replace(Settings.from_env(), database_url="sqlite://")
+    client = TestClient(create_app(settings=settings), headers={USER_HEADER: DEFAULT_USER})
+    first = chat(client, "Minha cor favorita é azul. Responda só 'ok'.")
+    second = chat(client, "Qual é a minha cor favorita?", first["session_id"])
+    assert "azul" in second["text"].lower()

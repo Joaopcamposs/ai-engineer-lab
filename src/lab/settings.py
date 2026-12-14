@@ -25,6 +25,9 @@ class Settings:
     max_sessions: int = 200
     # Origens liberadas no CORS (vazio = mesma origem apenas, que é o caso do front embutido).
     cors_origins: tuple[str, ...] = ()
+    # Banco de RH (SQLite). `sqlite://` = em memória, usado nos testes.
+    database_url: str = "sqlite:///data/hr.db"
+    seed_demo_data: bool = True
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -36,6 +39,8 @@ class Settings:
             context_limit_tokens=int(os.getenv("CONTEXT_LIMIT_TOKENS", "1500")),
             keep_messages=int(os.getenv("KEEP_MESSAGES", "4")),
             max_sessions=int(os.getenv("MAX_SESSIONS", "200")),
+            database_url=os.getenv("DATABASE_URL", "sqlite:///data/hr.db"),
+            seed_demo_data=os.getenv("SEED_DEMO_DATA", "1") == "1",
             cors_origins=tuple(
                 origin.strip()
                 for origin in os.getenv("CORS_ORIGINS", "").split(",")

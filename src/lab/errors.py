@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from lab.schemas import ErrorResponse, FieldError
 from lab.services.conversation import SessionBusyError, SessionNotFoundError
+from lab.services.hr import EmployeeNotFoundError, ForbiddenError, UnauthenticatedError
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,21 @@ def register_error_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=409, content={"error": "A conversa está respondendo outra mensagem."}
         )
+
+    @app.exception_handler(UnauthenticatedError)
+    async def unauthenticated(_: Request, exc: UnauthenticatedError) -> JSONResponse:
+        """Sem `X-User-Id` válido."""
+        return JSONResponse(status_code=401, content={"error": "Usuário não identificado."})
+
+    @app.exception_handler(ForbiddenError)
+    async def forbidden(_: Request, exc: ForbiddenError) -> JSONResponse:
+        """O usuário existe, mas não pode ver o funcionário pedido."""
+        return JSONResponse(status_code=403, content={"error": "Sem acesso a este funcionário."})
+
+    @app.exception_handler(EmployeeNotFoundError)
+    async def employee_not_found(_: Request, exc: EmployeeNotFoundError) -> JSONResponse:
+        """Funcionário inexistente."""
+        return JSONResponse(status_code=404, content={"error": "Funcionário não encontrado."})
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:

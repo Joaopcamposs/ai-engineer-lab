@@ -58,3 +58,14 @@
 - CORS: só liga com `CORS_ORIGINS` (lista separada por vírgula). Vazio = nenhum header CORS; o front embutido é mesma origem e não precisa. Métodos e headers liberados são só os usados.
 - `X-Request-ID`: aproveita o do cliente ou gera um, devolve no header e entra no log de falhas 5xx.
 - Detalhe: `GET /v1/ask` dá 404 e não 405, porque o `StaticFiles` montado em `/` casa antes do 405; não vale um teste para isso.
+
+## Fase 4: dados de RH, perfis e acesso
+- SQLAlchemy 2 com `create_all` (banco de demonstração, descartável; migração com Alembic fica para a fase 14). Camadas: `domain/` (regras puras), `db/` (tabelas, seed), `repositories/`, `services/hr.py`.
+- **Login simulado** por `X-User-Id`: confia no cliente de propósito. Autorização é separada da autenticação (`can_view`), então a fase 7 troca só a identidade por JWT. `/v1/demo-users` é público e só existe para o seletor do front.
+- Acesso: RH vê todos, gestor vê liderados **diretos** (não a cadeia), cada um vê a si. Exige o papel de gestor: ter `manager_id` apontando para alguém não basta. A checagem roda antes de abrir a sessão e antes de montar o prompt.
+- 403 (existe, sem acesso) vs 404 (não existe) deixa descobrir quais ids existem. Aceitável numa demo; em produção, avaliar devolver 404 para os dois.
+- Conversas têm dono (`owner_id`): a sessão de outro usuário é 404 e o DELETE dele é no-op.
+- **Grounding:** os dados do funcionário entram no system prompt a cada turno, num bloco `<dados_rh>`, e **não** ficam no histórico. Custo: o contexto cresce em toda mensagem. Superfície de ataque: texto vindo de dados dentro do prompt pode tentar dar instruções (prompt injection); a instrução diz que o bloco é dado, mas isso não é garantia. Fica para a fase 7.
+- **Conta no código, não no LLM:** o saldo do banco de horas (período de 30 dias até ontem) é calculado por `compute_hour_bank` e o modelo só lê o resultado. Faltas e marcações incompletas são listadas à parte e ficam fora do saldo.
+- A primeira versão do prompt dizia "use somente os dados do bloco" e a Lana passou a responder "Ana Souza" para qualquer pergunta, até para fatos da conversa. Reescrevi: a regra vale só para perguntas sobre o funcionário; conceitos gerais e a conversa seguem normais. O teste de integração de memória agora usa um fato que não é de RH.
+- Verificado no Chrome: seletores "Você é" / "Perguntar sobre" (gestor só vê seus liderados), troca de usuário abre conversa nova, resposta do Gemini com o saldo e as faltas da Carla, console sem erros. O caminho 403 na UI (mensagem de acesso negado) não foi exercitado no navegador, só por teste de API.

@@ -6,3 +6,8 @@ services:
       - "${API_PORT:-8000}:8000"
     env_file: .env
     restart: unless-stopped
+    volumes:
+      - hr-data:/app/data  # o banco de RH sobrevive a rebuilds
+
+volumes:
+  hr-data:

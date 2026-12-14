@@ -3,7 +3,11 @@
 const $ = (id) => document.getElementById(id);
 const chat = $("chat"), form = $("form"), input = $("input"), sendButton = $("send");
 const SETTINGS_KEY = "lana.settings";
-const JSON_HEADERS = { "Content-Type": "application/json" };
+const USER_KEY = "lana.user";
+let userId = localStorage.getItem(USER_KEY);
+let subjectId = null; // null = sobre o próprio usuário
+const headers = (extra = {}) => ({ "X-User-Id": userId || "", ...extra });
+const JSON_HEADERS = () => headers({ "Content-Type": "application/json" });
 const PROVIDER_ERROR = "O provedor do modelo falhou. Tente de novo.";
 let controller = null; // AbortController da resposta em andamento
 
@@ -98,7 +102,7 @@ function renderContext(context) {
 }
 async function restoreHistory() {
   if (!sessionId) return;
-  const res = await fetch(`/v1/chat/${sessionId}`);
+  const res = await fetch(`/v1/chat/${sessionId}`, { headers: headers() });
   if (!res.ok) { setSession(null); return; }
   const data = await res.json();
   for (const m of data.messages) addMessage(m.role === "user" ? "user" : "bot", m.text);
@@ -109,16 +113,19 @@ async function restoreHistory() {
 function requestBody(message) {
   const body = { message, temperature: settings.temperature };
   if (sessionId) body.session_id = sessionId;
+  if (subjectId && subjectId !== userId) body.employee_id = subjectId;
   if (settings.system.trim()) body.system = settings.system.trim();
   return JSON.stringify(body);
 }
 async function post(path, message, signal) {
-  let res = await fetch(path, { method: "POST", headers: JSON_HEADERS, body: requestBody(message), signal });
+  let res = await fetch(path, { method: "POST", headers: JSON_HEADERS(), body: requestBody(message), signal });
   if (res.status === 404 && sessionId) { // sessão perdida (ex.: servidor reiniciou)
     setSession(null);
     addNotice("A conversa anterior expirou; começando uma nova.");
-    res = await fetch(path, { method: "POST", headers: JSON_HEADERS, body: requestBody(message), signal });
+    res = await fetch(path, { method: "POST", headers: JSON_HEADERS(), body: requestBody(message), signal });
   }
+  if (res.status === 401) { localStorage.removeItem(USER_KEY); location.reload(); }
+  if (res.status === 403) throw new Error("Você não tem acesso aos dados deste funcionário.");
   if (res.status === 409) throw new Error("A Lana ainda está respondendo. Aguarde um instante.");
   if (res.status === 502) throw new Error(PROVIDER_ERROR);
   if (!res.ok) throw new Error(`Erro ${res.status}`);
@@ -203,10 +210,47 @@ input.addEventListener("keydown", (e) => {
 });
 input.addEventListener("input", growInput);
 document.querySelectorAll(".chip").forEach((chip) => chip.addEventListener("click", () => ask(chip.textContent)));
-$("new-chat").addEventListener("click", async () => {
+async function resetConversation() {
   controller?.abort();
-  if (sessionId) await fetch(`/v1/chat/${sessionId}`, { method: "DELETE" }).catch(() => {});
+  if (sessionId) await fetch(`/v1/chat/${sessionId}`, { method: "DELETE", headers: headers() }).catch(() => {});
   setSession(null);
   location.reload();
-});
-restoreHistory().finally(() => input.focus());
+}
+$("new-chat").addEventListener("click", resetConversation);
+
+/* ---------- Quem sou eu / sobre quem pergunto (login simulado da fase 4) ---------- */
+const ROLES = { employee: "funcionário", manager: "gestor", hr: "RH" };
+function fillSelect(select, people, selected) {
+  select.replaceChildren(...people.map((p) => {
+    const option = document.createElement("option");
+    option.value = p.id;
+    option.textContent = p.role ? `${p.name} (${ROLES[p.role] || p.role})` : p.name;
+    option.selected = p.id === selected;
+    return option;
+  }));
+}
+async function loadWho() {
+  const demo = await (await fetch("/v1/demo-users")).json();
+  if (!demo.some((u) => u.id === userId)) userId = demo[0].id;
+  localStorage.setItem(USER_KEY, userId);
+  fillSelect($("user-select"), demo, userId);
+  const visible = await (await fetch("/v1/employees", { headers: headers() })).json();
+  subjectId = sessionStorage.getItem("lana.subject") || userId;
+  if (!visible.some((e) => e.id === subjectId)) subjectId = userId;
+  fillSelect($("subject-select"), visible, subjectId);
+}
+async function switchWho(change) {
+  // A conversa é de um usuário e de um assunto: trocar qualquer um começa outra.
+  controller?.abort();
+  if (sessionId) await fetch(`/v1/chat/${sessionId}`, { method: "DELETE", headers: headers() }).catch(() => {});
+  setSession(null);
+  change();
+  location.reload();
+}
+$("user-select").addEventListener("change", (e) => switchWho(() => {
+  localStorage.setItem(USER_KEY, e.target.value);
+  sessionStorage.removeItem("lana.subject");
+}));
+$("subject-select").addEventListener("change", (e) => switchWho(() => sessionStorage.setItem("lana.subject", e.target.value)));
+
+loadWho().then(restoreHistory).finally(() => input.focus());

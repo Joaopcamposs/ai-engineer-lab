@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import AsyncIterator
+from datetime import date
 from typing import Any
 
 from anyio import to_thread
@@ -9,7 +10,7 @@ from fastapi import APIRouter, Response
 from fastapi.responses import StreamingResponse
 from google.genai import errors as genai_errors
 
-from lab.deps import ConversationDep
+from lab.deps import ConversationDep, CurrentUserDep, HrDep
 from lab.errors import PROVIDER_ERROR_MESSAGE
 from lab.schemas import (
     ChatRequest,
@@ -32,17 +33,33 @@ ERROR_BODY: dict[str, Any] = {"model": ErrorResponse}
 @router.post(
     "",
     response_model=ChatResponse,
-    responses={404: ERROR_BODY, 409: ERROR_BODY, 502: ERROR_BODY},
+    responses={
+        401: ERROR_BODY,
+        403: ERROR_BODY,
+        404: ERROR_BODY,
+        409: ERROR_BODY,
+        502: ERROR_BODY,
+    },
     summary="Mensagem em uma conversa com memória",
     description=(
         "Sem `session_id` abre uma conversa nova e devolve o id; com ele, o modelo lembra do que "
-        "já foi dito. Quando o contexto passa do limite, as mensagens antigas viram um resumo."
+        "já foi dito. Quando o contexto passa do limite, as mensagens antigas viram um resumo. "
+        "Com `employee_id`, a Lana responde com os dados de RH daquele funcionário, se o usuário "
+        "(`X-User-Id`) tiver acesso."
     ),
 )
-def post_chat(body: ChatRequest, conversation: ConversationDep) -> ChatResponse:
-    """Responde uma mensagem usando o histórico da sessão."""
+def post_chat(
+    body: ChatRequest, conversation: ConversationDep, user: CurrentUserDep, hr: HrDep
+) -> ChatResponse:
+    """Responde uma mensagem usando o histórico da sessão e os dados de RH autorizados."""
+    subject = hr.subject_for(user, body.employee_id)
     turn = conversation.reply(
-        body.message, body.session_id, system=body.system, temperature=body.temperature
+        body.message,
+        user.id,
+        body.session_id,
+        system=body.system,
+        temperature=body.temperature,
+        grounding=hr.grounding(user, subject, date.today()),
     )
     answer = turn.answer
     return ChatResponse(
@@ -61,17 +78,25 @@ def post_chat(body: ChatRequest, conversation: ConversationDep) -> ChatResponse:
 
 @router.post(
     "/stream",
-    responses={404: ERROR_BODY, 409: ERROR_BODY},
+    responses={401: ERROR_BODY, 403: ERROR_BODY, 404: ERROR_BODY, 409: ERROR_BODY},
     summary="Mensagem com memória e resposta em streaming (SSE)",
     description=(
         "Eventos: `event: session` (id da sessão), `data` com cada pedaço de texto, "
         "`event: done` (estado do contexto) e `event: error` se o provedor falhar no meio."
     ),
 )
-def post_chat_stream(body: ChatRequest, conversation: ConversationDep) -> StreamingResponse:
-    """Repassa os pedaços da resposta; sessão inexistente ou ocupada falha antes do stream."""
+def post_chat_stream(
+    body: ChatRequest, conversation: ConversationDep, user: CurrentUserDep, hr: HrDep
+) -> StreamingResponse:
+    """Repassa os pedaços; falta de acesso, sessão inexistente ou ocupada falham antes do stream."""
+    subject = hr.subject_for(user, body.employee_id)
     stream = conversation.reply_stream(
-        body.message, body.session_id, system=body.system, temperature=body.temperature
+        body.message,
+        user.id,
+        body.session_id,
+        system=body.system,
+        temperature=body.temperature,
+        grounding=hr.grounding(user, subject, date.today()),
     )
 
     async def events() -> AsyncIterator[str]:
@@ -104,13 +129,18 @@ def post_chat_stream(body: ChatRequest, conversation: ConversationDep) -> Stream
 @router.get(
     "/{session_id}",
     response_model=HistoryResponse,
-    responses={404: ERROR_BODY},
+    responses={401: ERROR_BODY, 404: ERROR_BODY},
     summary="Histórico de uma conversa",
-    description="Devolve as mensagens recentes, o resumo (se houver) e o uso do contexto.",
+    description=(
+        "Devolve as mensagens recentes, o resumo (se houver) e o uso do contexto. "
+        "Só o dono da conversa a vê; para os demais ela não existe (404)."
+    ),
 )
-def get_chat(session_id: str, conversation: ConversationDep) -> HistoryResponse:
+def get_chat(
+    session_id: str, conversation: ConversationDep, user: CurrentUserDep
+) -> HistoryResponse:
     """Permite restaurar a tela de uma conversa existente."""
-    session = conversation.get_session(session_id)
+    session = conversation.get_session(session_id, user.id)
     return HistoryResponse(
         session_id=session.id,
         messages=[MessageOut(role=m.role.value, text=m.text) for m in session.messages],
@@ -123,9 +153,13 @@ def get_chat(session_id: str, conversation: ConversationDep) -> HistoryResponse:
     "/{session_id}",
     status_code=204,
     summary="Apaga uma conversa",
-    description="Remove o histórico da sessão. Idempotente: apagar o que não existe também dá 204.",
+    responses={401: ERROR_BODY},
+    description=(
+        "Remove o histórico da sessão. Idempotente: apagar o que não existe (ou é de outro "
+        "usuário) também dá 204."
+    ),
 )
-def delete_chat(session_id: str, conversation: ConversationDep) -> Response:
+def delete_chat(session_id: str, conversation: ConversationDep, user: CurrentUserDep) -> Response:
     """Esquece a conversa."""
-    conversation.delete_session(session_id)
+    conversation.delete_session(session_id, user.id)
     return Response(status_code=204)

@@ -14,8 +14,8 @@ COPY src ./src
 COPY README.md ./
 RUN uv sync --frozen --no-dev
 
-# Roda sem root.
-RUN useradd --system --uid 1001 app
+# Roda sem root. O banco SQLite fica em /app/data, que o usuário `app` pode escrever.
+RUN useradd --system --uid 1001 app && mkdir /app/data && chown app /app/data
 USER app
 
 ENV PATH="/app/.venv/bin:$PATH"

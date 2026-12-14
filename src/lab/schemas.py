@@ -1,5 +1,7 @@
 """Contratos da API (entrada e saída)."""
 
+from datetime import date
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -94,6 +96,11 @@ class ChatRequest(BaseModel):
     session_id: str | None = Field(default=None, max_length=64)
     system: str | None = Field(default=None, max_length=2000)
     temperature: float = Field(default=0.7, ge=0, le=2)
+    employee_id: str | None = Field(
+        default=None,
+        max_length=64,
+        description="Sobre quem é a pergunta. Sem ele, é sobre o próprio usuário.",
+    )
 
 
 class ContextOut(BaseModel):
@@ -137,3 +144,60 @@ class HistoryResponse(BaseModel):
     messages: list[MessageOut]
     summary: str
     context: ContextOut
+
+
+class DemoUserOut(BaseModel):
+    """Usuário do seletor de login simulado (somente demo)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    role: str
+
+
+class EmployeeOut(BaseModel):
+    """Dados cadastrais de um funcionário."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    department: str
+    job_title: str
+    role: str
+    manager_id: str | None
+    hired_on: date
+
+
+class HourBankOut(BaseModel):
+    """Banco de horas de um período, em minutos (formatado só na exibição)."""
+
+    period_start: date
+    period_end: date
+    worked_minutes: int
+    expected_minutes: int
+    balance_minutes: int
+    absences: list[date]
+    incomplete_days: list[date]
+
+
+class VacationOut(BaseModel):
+    """Um período aquisitivo de férias."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    accrual_start: date
+    accrual_end: date
+    days_entitled: int
+    days_taken: int
+    days_left: int
+
+
+class EmployeeDetail(BaseModel):
+    """Funcionário com o resumo de banco de horas e férias."""
+
+    employee: EmployeeOut
+    manager_name: str | None
+    hour_bank: HourBankOut
+    vacations: list[VacationOut]

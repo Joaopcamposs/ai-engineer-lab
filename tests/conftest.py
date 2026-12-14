@@ -19,6 +19,9 @@ from lab.services.conversation import ConversationService
 from lab.services.llm import LLM
 from lab.settings import Settings
 
+USER_HEADER = "X-User-Id"
+DEFAULT_USER = "ana"
+
 # Os testes de integração decidem se rodam olhando GOOGLE_API_KEY, que vive no .env.
 load_dotenv()
 
@@ -86,13 +89,13 @@ def llm(models: FakeModels) -> LLM:
 @pytest.fixture
 def app(llm: LLM) -> FastAPI:
     """Aplicação com o LLM falso injetado."""
-    return create_app(llm)
+    return create_app(llm, Settings(database_url="sqlite://"))
 
 
 @pytest.fixture
 def client(app: FastAPI) -> TestClient:
     """Cliente HTTP da aplicação."""
-    return TestClient(app)
+    return TestClient(app, headers={USER_HEADER: DEFAULT_USER})
 
 
 @pytest.fixture
@@ -104,5 +107,5 @@ def conversation(app: FastAPI) -> ConversationService:
 @pytest.fixture
 def small_client(llm: LLM) -> TestClient:
     """Aplicação com janela de contexto minúscula, para provocar o resumo em poucos turnos."""
-    settings = Settings(context_limit_tokens=10, keep_messages=2)
-    return TestClient(create_app(llm, settings))
+    settings = Settings(context_limit_tokens=10, keep_messages=2, database_url="sqlite://")
+    return TestClient(create_app(llm, settings), headers={USER_HEADER: DEFAULT_USER})

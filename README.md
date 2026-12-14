@@ -30,10 +30,20 @@ Chat em HTML/CSS/JS puros (`src/lab/web/`), servido pelo próprio FastAPI na rai
 | POST | `/v1/ask` | texto livre + tokens + latência |
 | POST | `/v1/extract-vacation` | texto livre -> JSON validado (Pydantic) |
 | POST | `/v1/ask/stream` | resposta em SSE |
-| POST | `/v1/chat` | conversa com memória (sem `session_id` abre uma sessão) |
+| GET | `/v1/demo-users` | usuários do login simulado (só demo, some na fase 7) |
+| GET | `/v1/me` | usuário atual |
+| GET | `/v1/employees` | funcionários que o usuário pode ver |
+| GET | `/v1/employees/{id}` | cadastro + banco de horas (30 dias) + férias, com checagem de acesso |
+| POST | `/v1/chat` | conversa com memória (sem `session_id` abre uma sessão); `employee_id` opcional = sobre quem |
 | POST | `/v1/chat/stream` | idem, em SSE (`session`, pedaços, `done`, `error`) |
 | GET | `/v1/chat/{id}` | histórico, resumo e uso do contexto |
 | DELETE | `/v1/chat/{id}` | apaga a conversa |
+
+### Dados de RH e acesso (fase 4)
+
+SQLite em `data/hr.db` (tabelas criadas com `create_all`, sem migrações), com 12 pessoas fictícias geradas por `seed`. Papéis: **funcionário** vê só a si; **gestor** vê a si e os liderados diretos; **RH** vê todos. A regra (`can_view`) é checada no servidor antes de qualquer dado chegar ao prompt: 401 sem usuário, 403 sem acesso, 404 se não existe. Cada conversa pertence a quem a abriu.
+
+> **Atenção:** o login é **simulado**. O cabeçalho `X-User-Id` é aceito sem prova de identidade, então qualquer cliente pode fingir ser qualquer pessoa. Serve para estudar autorização; a fase 7 troca por JWT sem mexer nas regras. `/v1/ask` e `/v1/extract-vacation` seguem públicos (não usam dados de RH).
 
 ```bash
 curl -X POST localhost:8000/v1/ask -H 'Content-Type: application/json' \
@@ -46,7 +56,7 @@ curl -X POST localhost:8000/v1/ask -H 'Content-Type: application/json' \
 - [x] Fase 1: LLM básico (texto, saída estruturada, streaming), já como API em Docker
 - [x] Fase 2: chat com memória (histórico por sessão, janela de contexto e resumo)
 - [x] Fase 3: API em camadas (erro único, CORS, request id)
-- [ ] Fase 4: dados de RH em SQLite
+- [x] Fase 4: dados de RH em SQLite (SQLAlchemy), perfis funcionário/gestor/RH e controle de acesso
 
 ## Licença
 

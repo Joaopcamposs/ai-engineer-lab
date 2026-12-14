@@ -14,7 +14,7 @@
   <link rel="icon" href="/brand/logo.svg" type="image/svg+xml">
   <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
-  <link rel="stylesheet" href="/style.css?v=4">
+  <link rel="stylesheet" href="/style.css?v=5">
 </head>
 <body>
   <header class="top">
@@ -28,16 +28,25 @@
     </div>
   </header>
 
+  <div class="who">
+    <label>Você é
+      <select id="user-select" aria-label="Você é"></select>
+    </label>
+    <label>Perguntar sobre
+      <select id="subject-select" aria-label="Perguntar sobre"></select>
+    </label>
+  </div>
+
   <main id="chat" aria-live="polite">
     <section id="empty" class="hero">
       <img class="logo xl" src="/brand/logo.svg" alt="" width="96" height="96">
       <h1>Oi, eu sou a Lana</h1>
       <p class="lead">Assistente de RH em construção. Pergunte sobre férias, banco de horas, jornada.</p>
-      <p class="hint">Fase 2: a Lana lembra da conversa, mas só em memória (reiniciar o servidor apaga tudo).</p>
+      <p class="hint">Fase 4: a Lana consulta dados fictícios de RH, respeitando o seu papel. O login é simulado.</p>
       <div class="chips">
-        <button class="chip" type="button">O que é banco de horas?</button>
-        <button class="chip" type="button">Como funcionam as férias na CLT?</button>
-        <button class="chip" type="button">Dê 3 dicas para um bom 1:1</button>
+        <button class="chip" type="button">Qual é o meu saldo de banco de horas?</button>
+        <button class="chip" type="button">Quantos dias de férias eu tenho?</button>
+        <button class="chip" type="button">Tive faltas ou marcações incompletas?</button>
       </div>
     </section>
   </main>
@@ -75,6 +84,6 @@
     </form>
   </dialog>
 
-  <script src="/app.js?v=4" defer></script>
+  <script src="/app.js?v=5" defer></script>
 </body>
 </html>

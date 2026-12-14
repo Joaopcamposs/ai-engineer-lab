@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from google.genai import errors as genai_errors
 
-from lab.prompts import DEFAULT_SYSTEM_PROMPT, SUMMARY_SYSTEM_PROMPT
+from lab.prompts import DEFAULT_SYSTEM_PROMPT, SUMMARY_SYSTEM_PROMPT, with_grounding
 from lab.services.llm import LLM, Answer
 from lab.services.memory import Message, Role, Session, SessionStore
 
@@ -88,15 +88,18 @@ class ConversationService:
         self._limit_tokens = limit_tokens
         self._keep_messages = keep_messages
 
-    def get_session(self, session_id: str) -> Session:
-        """Busca a sessão ou levanta `SessionNotFoundError`."""
+    def get_session(self, session_id: str, owner_id: str) -> Session:
+        """Busca a sessão de `owner_id`; a de outro usuário é tratada como inexistente."""
         session = self._store.get(session_id)
-        if session is None:
+        if session is None or session.owner_id != owner_id:
             raise SessionNotFoundError(session_id)
         return session
 
-    def delete_session(self, session_id: str) -> bool:
-        """Apaga a sessão; devolve se ela existia."""
+    def delete_session(self, session_id: str, owner_id: str) -> bool:
+        """Apaga a sessão de `owner_id`; devolve se ela existia (a dos outros não é tocada)."""
+        session = self._store.get(session_id)
+        if session is None or session.owner_id != owner_id:
+            return False
         return self._store.delete(session_id)
 
     def context_info(self, session: Session) -> ContextInfo:
@@ -112,12 +115,18 @@ class ConversationService:
     def reply(
         self,
         text: str,
+        owner_id: str,
         session_id: str | None = None,
         system: str | None = None,
         temperature: float = 0.7,
+        grounding: str | None = None,
     ) -> Turn:
-        """Responde uma mensagem lembrando da conversa; sem `session_id` abre uma sessão."""
-        session = self._open(session_id)
+        """Responde uma mensagem lembrando da conversa; sem `session_id` abre uma sessão.
+
+        `grounding` são dados de RH já autorizados, válidos só para este turno: entram no system
+        prompt e não no histórico (que é reenviado e resumido).
+        """
+        session = self._open(owner_id, session_id)
         entry = Message(Role.USER, text)
         session.messages.append(entry)
         succeeded = False
@@ -125,7 +134,7 @@ class ConversationService:
             self._compress(session)
             answer = self._llm.ask(
                 session.to_contents(),
-                system=self._system_prompt(session, system),
+                system=self._system_prompt(session, system, grounding),
                 temperature=temperature,
             )
             if answer.text.strip():
@@ -138,20 +147,27 @@ class ConversationService:
     def reply_stream(
         self,
         text: str,
+        owner_id: str,
         session_id: str | None = None,
         system: str | None = None,
         temperature: float = 0.7,
+        grounding: str | None = None,
     ) -> Generator[StreamEvent]:
         """Como `reply`, mas entrega a resposta em pedaços. Falha do provedor propaga.
 
         A sessão é aberta já na chamada (e não no primeiro `next`), para que sessão inexistente
         ou ocupada virem erro HTTP antes de o stream começar.
         """
-        session = self._open(session_id)
-        return self._stream(session, text, system, temperature)
+        session = self._open(owner_id, session_id)
+        return self._stream(session, text, system, temperature, grounding)
 
     def _stream(
-        self, session: Session, text: str, system: str | None, temperature: float
+        self,
+        session: Session,
+        text: str,
+        system: str | None,
+        temperature: float,
+        grounding: str | None,
     ) -> Generator[StreamEvent]:
         """Gera os eventos do turno; a fala do usuário só fica se a resposta chegar."""
         entry = Message(Role.USER, text)
@@ -163,7 +179,7 @@ class ConversationService:
             parts: list[str] = []
             for chunk in self._llm.ask_stream(
                 session.to_contents(),
-                system=self._system_prompt(session, system),
+                system=self._system_prompt(session, system, grounding),
                 temperature=temperature,
             ):
                 parts.append(chunk)
@@ -177,9 +193,11 @@ class ConversationService:
             # Também roda se o cliente abortar o stream (o gerador é fechado).
             self._close(session, entry, succeeded)
 
-    def _open(self, session_id: str | None) -> Session:
-        """Obtém (ou cria) a sessão e a trava para este turno."""
-        session = self.get_session(session_id) if session_id else self._store.create()
+    def _open(self, owner_id: str, session_id: str | None) -> Session:
+        """Obtém (ou cria) a sessão do usuário e a trava para este turno."""
+        session = (
+            self.get_session(session_id, owner_id) if session_id else self._store.create(owner_id)
+        )
         if not session.lock.acquire(blocking=False):
             raise SessionBusyError(session.id)
         return session
@@ -221,9 +239,11 @@ class ConversationService:
         del session.messages[:cut]
 
     @staticmethod
-    def _system_prompt(session: Session, system: str | None) -> str:
-        """System prompt do turno, acrescido do resumo da conversa quando existe."""
+    def _system_prompt(session: Session, system: str | None, grounding: str | None) -> str:
+        """System prompt do turno: base, dados de RH autorizados e resumo, quando existem."""
         base = system or DEFAULT_SYSTEM_PROMPT
+        if grounding:
+            base = with_grounding(base, grounding)
         if session.summary:
             return f"{base}\n\nResumo da conversa até aqui:\n{session.summary}"
         return base

@@ -3,6 +3,7 @@
 Rodar: `make run` e abrir http://localhost:8000 (chat) ou /docs (Swagger).
 """
 
+from datetime import date
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -10,9 +11,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from lab import __version__
+from lab.db.database import Database
+from lab.db.seed import seed_demo_data
 from lab.errors import register_error_handlers
+from lab.repositories.employees import EmployeeRepository
 from lab.request_id import HEADER, register_request_id
-from lab.routers import chat, health, llm
+from lab.routers import chat, employees, health, llm
 from lab.services.conversation import ConversationService
 from lab.services.llm import LLM
 from lab.services.memory import SessionStore
@@ -34,6 +38,14 @@ def create_app(llm_service: LLM | None = None, settings: Settings | None = None)
         keep_messages=settings.keep_messages,
     )
 
+    database = Database(settings.database_url)
+    database.create_tables()
+    if settings.seed_demo_data:
+        with database.session() as session:
+            if EmployeeRepository(session).is_empty():
+                seed_demo_data(session, date.today())
+    app.state.database = database
+
     register_error_handlers(app)
     register_request_id(app)
     if settings.cors_origins:
@@ -46,6 +58,7 @@ def create_app(llm_service: LLM | None = None, settings: Settings | None = None)
         )
     app.include_router(health.router)
     app.include_router(llm.router)
+    app.include_router(employees.router)
     app.include_router(chat.router)
 
     # Por último: a raiz serve o front e não pode esconder as rotas da API.

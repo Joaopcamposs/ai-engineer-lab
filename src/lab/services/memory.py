@@ -34,6 +34,7 @@ class Session:
     """Estado de uma conversa: mensagens recentes e o resumo das antigas."""
 
     id: str
+    owner_id: str
     messages: list[Message] = field(default_factory=list)
     summary: str = ""
     summaries_done: int = 0
@@ -66,13 +67,13 @@ class SessionStore:
         self._sessions: dict[str, Session] = {}
         self._lock = threading.Lock()
 
-    def create(self) -> Session:
-        """Abre uma sessão nova, liberando espaço se o limite foi atingido."""
+    def create(self, owner_id: str) -> Session:
+        """Abre uma sessão do usuário `owner_id`, liberando espaço se o limite foi atingido."""
         with self._lock:
             if len(self._sessions) >= self._max_sessions:
                 oldest = min(self._sessions.values(), key=lambda s: s.last_used)
                 del self._sessions[oldest.id]
-            session = Session(id=uuid.uuid4().hex)
+            session = Session(id=uuid.uuid4().hex, owner_id=owner_id)
             self._sessions[session.id] = session
             return session
 

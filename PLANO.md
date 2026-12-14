@@ -17,7 +17,7 @@ Regra: só avança quando a verificação da fase passa. Gabaritos: `rh-copilot`
 | 1 | LLM básico | script que chama o modelo | prompt, temperatura, tokens, custo, saída estruturada (Pydantic), streaming |
 | 2 | Chat com memória | sessões em memória, histórico reenviado a cada turno | system prompt, janela de contexto, truncar/resumir histórico |
 | 3 | API em camadas | evoluir a API da fase 1 (já existe, com SSE e Docker) | separar camadas, erros padronizados, CORS, app factory |
-| 4 | Dados de RH | SQLite + seed fictício + repositório | grounding simples (dados no prompt), camadas |
+| 4 | Dados de RH ✅ | SQLite (SQLAlchemy) + seed fictício + repositório, perfis e acesso | grounding simples (dados no prompt), camadas, autorização no servidor |
 | 5 | Tool calling cru | 1 tool chamada "na mão" (sem framework) | JSON schema de tool, loop de chamada, entender o que o framework esconde |
 | 6 | Agente LangGraph | 4-5 tools, loop ReAct, estado, checkpointer | StateGraph, memória por sessão, human-in-the-loop para ações sensíveis |
 | 7 | Segurança | JWT, perfis (funcionário/gestor/RH), autorização **dentro das tools** | prompt injection, least privilege, filtro de saída, LGPD (apagar histórico) |
