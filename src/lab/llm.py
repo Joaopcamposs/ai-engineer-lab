@@ -25,6 +25,7 @@ class Resposta:
     tokens_saida: int
     tokens_raciocinio: int
     latencia_s: float
+    motivo_parada: str = ""
 
     @property
     def tokens_total(self) -> int:
@@ -54,6 +55,8 @@ def _config(
 
 def _resposta(resp, modelo: str, inicio: float) -> Resposta:
     uso = resp.usage_metadata
+    candidatos = resp.candidates or []
+    motivo = candidatos[0].finish_reason if candidatos else None
     return Resposta(
         texto=resp.text or "",
         modelo=modelo,
@@ -61,6 +64,7 @@ def _resposta(resp, modelo: str, inicio: float) -> Resposta:
         tokens_saida=(uso.candidates_token_count or 0) if uso else 0,
         tokens_raciocinio=(uso.thoughts_token_count or 0) if uso else 0,
         latencia_s=time.perf_counter() - inicio,
+        motivo_parada=getattr(motivo, "name", str(motivo or "")),
     )
 
 

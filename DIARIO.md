@@ -14,3 +14,9 @@
 - Erro do provedor vira 502 com mensagem genérica (sem vazar detalhe interno); no stream vira um evento SSE `erro`.
 - Docker: imagem slim com uv, camada de dependências separada (cache), usuário não-root, healthcheck. A chave vem do `.env` via `env_file` e não entra na imagem (`.dockerignore`).
 - Testes da API usam `dependency_overrides` com cliente falso.
+
+## Bug encontrado testando no /docs
+- Sintoma: `/v1/perguntar` devolvia `texto: ""` com status 200.
+- Causa: o Swagger pré-preenche campos opcionais com valores de exemplo (`"system": "string"`, `"max_tokens": 1`). Com `max_tokens=1` o Gemini corta a resposta e devolve texto vazio com `finish_reason=MAX_TOKENS`.
+- Correção: a API agora devolve `motivo_parada` (STOP ou MAX_TOKENS) e o `/docs` traz exemplos realistas.
+- Lição: resposta vazia com status 200 é silenciosa. Sempre expor o motivo de parada, e lembrar do bug nas evals da fase 9. Pendente: a extração de férias devolve dados inventados quando o texto não é um pedido de férias.

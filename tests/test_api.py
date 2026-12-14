@@ -26,6 +26,7 @@ class ModelosFalsos:
         return SimpleNamespace(
             text="ola",
             parsed=parsed,
+            candidates=[SimpleNamespace(finish_reason=SimpleNamespace(name="STOP"))],
             usage_metadata=SimpleNamespace(
                 prompt_token_count=4, candidates_token_count=2, thoughts_token_count=0
             ),
@@ -57,6 +58,7 @@ def test_perguntar(api):
     corpo = r.json()
     assert corpo["texto"] == "ola"
     assert corpo["tokens_total"] == 6
+    assert corpo["motivo_parada"] == "STOP"
     assert modelos.ultimo["config"].system_instruction  # system padrão aplicado
 
 

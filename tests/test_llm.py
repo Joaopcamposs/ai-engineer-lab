@@ -28,7 +28,12 @@ class ModelosFalsos:
 
     def generate_content(self, **kw):
         self.chamadas.append(kw)
-        return SimpleNamespace(text=self.texto, parsed=self.parsed, usage_metadata=_uso())
+        return SimpleNamespace(
+            text=self.texto,
+            parsed=self.parsed,
+            usage_metadata=_uso(),
+            candidates=[SimpleNamespace(finish_reason=SimpleNamespace(name="STOP"))],
+        )
 
     def generate_content_stream(self, **kw):
         self.chamadas.append(kw)
@@ -49,6 +54,11 @@ def test_perguntar_devolve_texto_e_tokens():
     cfg = c.models.chamadas[0]["config"]
     assert cfg.system_instruction == "seja breve"
     assert cfg.temperature == 0.1
+
+
+def test_motivo_de_parada_e_exposto():
+    r = perguntar("oi", cliente=_cliente())
+    assert r.motivo_parada == "STOP"
 
 
 def test_estruturado_usa_parsed_quando_existe():
