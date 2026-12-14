@@ -79,7 +79,6 @@ class ConversationService:
         self,
         llm: LLM,
         store: SessionStore,
-        *,
         limit_tokens: int,
         keep_messages: int,
     ) -> None:
@@ -114,7 +113,6 @@ class ConversationService:
         self,
         text: str,
         session_id: str | None = None,
-        *,
         system: str | None = None,
         temperature: float = 0.7,
     ) -> Turn:
@@ -141,7 +139,6 @@ class ConversationService:
         self,
         text: str,
         session_id: str | None = None,
-        *,
         system: str | None = None,
         temperature: float = 0.7,
     ) -> Generator[StreamEvent]:

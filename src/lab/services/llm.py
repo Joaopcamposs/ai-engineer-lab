@@ -66,7 +66,6 @@ class LLM:
     def ask(
         self,
         prompt: str | list[types.Content],
-        *,
         system: str | None = None,
         temperature: float = 0.7,
         max_tokens: int | None = None,
@@ -91,7 +90,6 @@ class LLM:
         self,
         prompt: str,
         schema: type[T],
-        *,
         system: str | None = None,
         temperature: float = 0.0,
     ) -> T:
@@ -111,7 +109,6 @@ class LLM:
     def ask_stream(
         self,
         prompt: str | list[types.Content],
-        *,
         system: str | None = None,
         temperature: float = 0.7,
     ) -> Iterator[str]:
