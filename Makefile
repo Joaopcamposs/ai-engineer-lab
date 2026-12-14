@@ -1,4 +1,4 @@
-.PHONY: install format lint test test-int demo-1
+.PHONY: install format lint test test-int run up down logs
 
 install:
 	uv sync
@@ -15,5 +15,14 @@ test:
 test-int:
 	uv run pytest -m integration
 
-demo-1:
-	uv run python -m lab.demos.fase01
+run:
+	uv run uvicorn lab.api.main:app --reload
+
+up:
+	docker compose up --build -d
+
+down:
+	docker compose down
+
+logs:
+	docker compose logs -f api
