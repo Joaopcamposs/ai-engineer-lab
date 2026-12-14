@@ -90,3 +90,35 @@ def test_erro_do_provedor_vira_502_sem_vazar_detalhe(api):
     r = cliente.post("/v1/perguntar", json={"pergunta": "oi"})
     assert r.status_code == 502
     assert "segredo" not in r.text
+
+
+def test_front_servido_na_raiz(api):
+    cliente, _ = api
+    r = cliente.get("/")
+    assert r.status_code == 200
+    assert "text/html" in r.headers["content-type"]
+    assert "Lana" in r.text
+
+
+@pytest.mark.parametrize(
+    "caminho",
+    [
+        "/style.css",
+        "/app.js",
+        "/manifest.webmanifest",
+        "/brand/logo.svg",
+        "/brand/icon-192.png",
+        "/brand/apple-touch-icon.png",
+        "/brand/favicon-32.png",
+    ],
+)
+def test_arquivos_estaticos_existem(api, caminho):
+    cliente, _ = api
+    assert cliente.get(caminho).status_code == 200
+
+
+def test_front_nao_esconde_a_api(api):
+    cliente, _ = api
+    assert cliente.get("/health").json()["status"] == "ok"
+    assert cliente.get("/docs").status_code == 200
+    assert cliente.get("/nao-existe").status_code == 404

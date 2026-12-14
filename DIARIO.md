@@ -20,3 +20,10 @@
 - Causa: o Swagger pré-preenche campos opcionais com valores de exemplo (`"system": "string"`, `"max_tokens": 1`). Com `max_tokens=1` o Gemini corta a resposta e devolve texto vazio com `finish_reason=MAX_TOKENS`.
 - Correção: a API agora devolve `motivo_parada` (STOP ou MAX_TOKENS) e o `/docs` traz exemplos realistas.
 - Lição: resposta vazia com status 200 é silenciosa. Sempre expor o motivo de parada, e lembrar do bug nas evals da fase 9. Pendente: a extração de férias devolve dados inventados quando o texto não é um pedido de férias.
+
+## Fase 1.2: front de chat e identidade visual
+- Front em HTML/CSS/JS puros, servido pelo FastAPI via `StaticFiles` montado em `/` **por último**, para não esconder `/docs`, `/health` e `/v1/*`. Está em `src/lab/web/` (dentro do pacote, então a imagem Docker já o leva).
+- Estilo: mesma linguagem dos apps irmãos (variáveis CSS, escuro por padrão, claro pelo sistema, raio 14px, fonte arredondada, glow no topo). Cor própria: coral, e logo próprio (balão com "L" e faísca).
+- Render de markdown mínimo e seguro: escapa HTML antes de aplicar negrito, código e listas (testado com `<script>`).
+- A UI avisa que a fase 1 não tem memória; a fase 2 resolve isso.
+- Verificação: testes da API para o front e os estáticos, screenshots headless nos dois temas, parser de SSE do front testado contra a API real. **Não** foi feito clique no navegador (a extensão não estava conectada).

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="256" height="256" role="img" aria-label="Lana">
+  <title>Lana</title>
+  <!-- Balão de conversa: cantos do mesmo raio (6) da família de apps, em coral. -->
+  <path d="M10 4H22A6 6 0 0 1 28 10V18A6 6 0 0 1 22 24H14.5L9.5 28.5V24H10A6 6 0 0 1 4 18V10A6 6 0 0 1 10 4Z" fill="#ff8a5c"/>
+  <!-- "L" de Lana em traço, com uma faísca (o toque de IA). -->
+  <g fill="none" stroke="#2b0d03" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12.5 9.5V17.5H18"/>
+  </g>
+  <circle cx="21" cy="11" r="1.7" fill="#2b0d03"/>
+</svg>

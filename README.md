@@ -9,12 +9,18 @@ O roteiro completo está em [PLANO.md](PLANO.md). Cada fase vira uma tag (`fase-
 
 ```bash
 cp .env.example .env   # preencha GOOGLE_API_KEY
-make up                # sobe a API em Docker -> http://localhost:8000/docs
+make up                # sobe tudo em Docker
+                       #   chat:  http://localhost:8000
+                       #   docs:  http://localhost:8000/docs
 make logs              # acompanha os logs
 make down              # para
 ```
 
 Sem Docker: `make install && make run`. Testes: `make test` (unitários, sem rede), `make test-int` (chama o Gemini de verdade, custa tokens), `make lint`.
+
+## Front e identidade visual
+
+Chat em HTML/CSS/JS puros (`src/lab/web/`), servido pelo próprio FastAPI na raiz. Tema escuro por padrão e claro conforme o sistema, streaming ou resposta completa (mostra tokens e latência), ajustes de temperatura e system prompt. Identidade: **Lana**, balão de conversa com um "L" e uma faísca, em coral. Logo em `src/lab/web/brand/logo.svg`; os PNGs saem dele com `rsvg-convert`.
 
 ## Endpoints (fase 1)
 

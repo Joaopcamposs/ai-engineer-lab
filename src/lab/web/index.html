@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a1210">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Lana">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <title>Lana: assistente de RH</title>
+  <meta name="description" content="Laboratório de estudo de AI Engineering: um assistente de RH com IA.">
+  <link rel="icon" href="/brand/logo.svg" type="image/svg+xml">
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css?v=1">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">
+      <img class="logo" src="/brand/logo.svg" alt="" width="34" height="34">
+      <span class="brand-name">Lana</span>
+    </a>
+    <div class="actions">
+      <button id="novo" class="btn ghost" type="button">Nova conversa</button>
+      <button id="abrir-ajustes" class="btn ghost icon" type="button" aria-label="Ajustes">⚙</button>
+    </div>
+  </header>
+
+  <main id="chat" aria-live="polite">
+    <section id="vazio" class="hero">
+      <img class="logo xl" src="/brand/logo.svg" alt="" width="96" height="96">
+      <h1>Oi, eu sou a Lana</h1>
+      <p class="lead">Assistente de RH em construção. Pergunte sobre férias, banco de horas, jornada.</p>
+      <p class="hint">Fase 1: cada mensagem é independente, ainda sem memória da conversa.</p>
+      <div class="chips">
+        <button class="chip" type="button">O que é banco de horas?</button>
+        <button class="chip" type="button">Como funcionam as férias na CLT?</button>
+        <button class="chip" type="button">Dê 3 dicas para um bom 1:1</button>
+      </div>
+    </section>
+  </main>
+
+  <form id="form" class="composer" autocomplete="off">
+    <textarea id="entrada" rows="1" maxlength="4000" placeholder="Escreva sua pergunta…" aria-label="Pergunta"></textarea>
+    <button id="enviar" class="btn primary" type="submit">Enviar</button>
+  </form>
+
+  <dialog id="ajustes">
+    <form method="dialog">
+      <h2>Ajustes</h2>
+      <label class="field">
+        <span>Temperatura: <b id="temp-valor">0.7</b></span>
+        <input id="temperatura" type="range" min="0" max="2" step="0.1" value="0.7">
+        <small class="hint">0 = mais previsível, 1+ = mais criativo.</small>
+      </label>
+      <label class="field">
+        <span>System prompt</span>
+        <textarea id="system" rows="3" placeholder="Vazio = usa o padrão da Lana"></textarea>
+      </label>
+      <label class="check">
+        <input id="stream" type="checkbox" checked>
+        <span>Streaming (desligado mostra tokens e latência)</span>
+      </label>
+      <div class="dialog-actions">
+        <button class="btn primary" value="ok">Fechar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/app.js?v=1" defer></script>
+</body>
+</html>

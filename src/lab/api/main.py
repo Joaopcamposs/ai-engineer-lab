@@ -6,10 +6,12 @@ Rodar: make run  ->  http://localhost:8000/docs
 import json
 from collections.abc import Iterator
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from google import genai
 from google.genai import errors as genai_errors
 
@@ -17,6 +19,7 @@ from lab.api.schemas import ExtracaoIn, PedidoFerias, PerguntaIn, RespostaOut
 from lab.config import MODELO_PADRAO
 from lab.llm import criar_cliente, perguntar, perguntar_estruturado, perguntar_stream
 
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 SYSTEM_PADRAO = "Você é a Lana, assistente de RH. Responda em português, de forma objetiva."
 
 
@@ -71,6 +74,9 @@ def create_app() -> FastAPI:
                 yield 'event: erro\ndata: {"erro": "Falha no provedor do LLM."}\n\n'
 
         return StreamingResponse(eventos(), media_type="text/event-stream")
+
+    # Por último: a raiz serve o front e não pode esconder as rotas da API.
+    app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
 
     return app
 
