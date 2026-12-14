@@ -14,7 +14,7 @@
   <link rel="icon" href="/brand/logo.svg" type="image/svg+xml">
   <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
-  <link rel="stylesheet" href="/style.css?v=3">
+  <link rel="stylesheet" href="/style.css?v=4">
 </head>
 <body>
   <header class="top">
@@ -33,7 +33,7 @@
       <img class="logo xl" src="/brand/logo.svg" alt="" width="96" height="96">
       <h1>Oi, eu sou a Lana</h1>
       <p class="lead">Assistente de RH em construção. Pergunte sobre férias, banco de horas, jornada.</p>
-      <p class="hint">Fase 1: cada mensagem é independente, ainda sem memória da conversa.</p>
+      <p class="hint">Fase 2: a Lana lembra da conversa, mas só em memória (reiniciar o servidor apaga tudo).</p>
       <div class="chips">
         <button class="chip" type="button">O que é banco de horas?</button>
         <button class="chip" type="button">Como funcionam as férias na CLT?</button>
@@ -41,6 +41,12 @@
       </div>
     </section>
   </main>
+
+  <div id="context" class="context" hidden>
+    <span id="context-text"></span>
+    <span class="meter"><i id="context-fill"></i></span>
+    <span id="context-summary" class="badge" hidden>resumo ativo</span>
+  </div>
 
   <form id="form" class="composer" autocomplete="off">
     <textarea id="input" rows="1" maxlength="4000" placeholder="Escreva sua pergunta…" aria-label="Pergunta"></textarea>
@@ -69,6 +75,6 @@
     </form>
   </dialog>
 
-  <script src="/app.js?v=3" defer></script>
+  <script src="/app.js?v=4" defer></script>
 </body>
 </html>

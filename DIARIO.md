@@ -42,3 +42,12 @@
 - Estrutura em camadas: `routers/` (HTTP), `services/` (LLM), `schemas.py`, `settings.py` (dataclass imutável), `errors.py`, `deps.py`.
 - Rigor: Python 3.14, ruff com `D1` (docstring em tudo), `ty` para tipos (`make check`), `StrEnum` para os eventos SSE, `logging` no lugar de silêncio nos erros do provedor.
 - Decisão registrada: sem `Protocol` nem camadas extras até a complexidade pedir (regra do repertorio).
+
+## Fase 2: chat com memória
+- O LLM não tem estado: quem lembra é o nosso código, que guarda o histórico por sessão e o reenvia a cada turno. Sessões em memória (`SessionStore`, com descarte da menos usada): reiniciar o servidor apaga tudo, e o front avisa e recomeça se a sessão sumir.
+- Janela de contexto: estimativa de ~4 caracteres por token. Passou de `CONTEXT_LIMIT_TOKENS`, as mensagens antigas viram um resumo (LLM com temperatura 0) que entra no system prompt; ficam as últimas `KEEP_MESSAGES`, sempre começando por uma fala do usuário. Se o resumo falhar, segue sem resumir.
+- Um turno por vez por sessão (`threading.Lock` não bloqueante, 409 se ocupada). Se o turno falha, é abortado ou volta vazio, a fala do usuário sai do histórico para não deixar pergunta sem resposta.
+- A sessão é aberta já na chamada de `reply_stream` (não no primeiro `next`), para 404/409 virarem erro HTTP antes do stream começar.
+- **Bug achado no Chrome:** apertar Parar e mandar outra mensagem dava 409 para sempre. O Starlette não fecha o gerador síncrono quando o cliente desconecta, então o `finally` que solta a trava nunca rodava. Correção: o router usa um gerador assíncrono que chama `next` em thread e fecha o gerador no `finally`. Ressalva: um gerador que nunca chegou a iniciar não executa o `finally` ao ser fechado.
+- Front: `session_id` no `sessionStorage`, histórico restaurado ao recarregar, indicador de contexto (mensagens, tokens estimados, selo de resumo ativo).
+- Estimar por caracteres é grosseiro; a fase 10 pode trocar por contagem real de tokens.

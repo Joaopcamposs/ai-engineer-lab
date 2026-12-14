@@ -5,12 +5,16 @@ from typing import Any, cast
 
 import pytest
 from dotenv import load_dotenv
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from google import genai
 from pydantic import BaseModel
 
 from lab.main import create_app
+from lab.prompts import SUMMARY_SYSTEM_PROMPT
+from lab.services.conversation import ConversationService
 from lab.services.llm import LLM
+from lab.settings import Settings
 
 # Os testes de integração decidem se rodam olhando GOOGLE_API_KEY, que vive no .env.
 load_dotenv()
@@ -23,6 +27,7 @@ class FakeModels:
         """Define a resposta fixa; `error` faz as chamadas falharem."""
         self.text = text
         self.parsed = parsed
+        self.summary_text = "resumo da conversa"
         self.error: Exception | None = None
         self.calls: list[dict[str, Any]] = []
 
@@ -31,8 +36,9 @@ class FakeModels:
         if self.error:
             raise self.error
         self.calls.append(kwargs)
+        is_summary = kwargs["config"].system_instruction == SUMMARY_SYSTEM_PROMPT
         return SimpleNamespace(
-            text=self.text,
+            text=self.summary_text if is_summary else self.text,
             parsed=self.parsed,
             candidates=[SimpleNamespace(finish_reason=SimpleNamespace(name="STOP"))],
             usage_metadata=SimpleNamespace(
@@ -62,6 +68,25 @@ def llm(models: FakeModels) -> LLM:
 
 
 @pytest.fixture
-def client(llm: LLM) -> TestClient:
-    """Cliente HTTP da aplicação, com o LLM falso injetado."""
-    return TestClient(create_app(llm))
+def app(llm: LLM) -> FastAPI:
+    """Aplicação com o LLM falso injetado."""
+    return create_app(llm)
+
+
+@pytest.fixture
+def client(app: FastAPI) -> TestClient:
+    """Cliente HTTP da aplicação."""
+    return TestClient(app)
+
+
+@pytest.fixture
+def conversation(app: FastAPI) -> ConversationService:
+    """Serviço de conversa da mesma aplicação que o `client` usa."""
+    return app.state.conversation
+
+
+@pytest.fixture
+def small_client(llm: LLM) -> TestClient:
+    """Aplicação com janela de contexto minúscula, para provocar o resumo em poucos turnos."""
+    settings = Settings(context_limit_tokens=10, keep_messages=2)
+    return TestClient(create_app(llm, settings))

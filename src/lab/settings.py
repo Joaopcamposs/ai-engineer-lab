@@ -16,8 +16,13 @@ class Settings:
     Assim os testes e o `/docs` não exigem uma chave real.
     """
 
-    google_api_key: str
-    model: str
+    google_api_key: str = ""
+    model: str = DEFAULT_MODEL
+    # Janela de contexto da conversa. Valores pequenos de propósito, para o resumo aparecer
+    # em poucos turnos; em produção seriam bem maiores.
+    context_limit_tokens: int = 1500
+    keep_messages: int = 4
+    max_sessions: int = 200
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -26,4 +31,7 @@ class Settings:
         return cls(
             google_api_key=os.getenv("GOOGLE_API_KEY", ""),
             model=os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+            context_limit_tokens=int(os.getenv("CONTEXT_LIMIT_TOKENS", "1500")),
+            keep_messages=int(os.getenv("KEEP_MESSAGES", "4")),
+            max_sessions=int(os.getenv("MAX_SESSIONS", "200")),
         )

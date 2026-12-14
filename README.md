@@ -22,7 +22,7 @@ Sem Docker: `make install && make run`. Testes: `make test` (unitários, sem red
 
 Chat em HTML/CSS/JS puros (`src/lab/web/`), servido pelo próprio FastAPI na raiz. Tema escuro por padrão e claro conforme o sistema, streaming ou resposta completa (mostra tokens e latência), ajustes de temperatura e system prompt. Identidade: **Lana**, balão de conversa com um "L" e uma faísca, em coral. Logo em `src/lab/web/brand/logo.svg`; os PNGs saem dele com `rsvg-convert`.
 
-## Endpoints (fase 1)
+## Endpoints
 
 | Método | Rota | O que faz |
 |---|---|---|
@@ -30,6 +30,10 @@ Chat em HTML/CSS/JS puros (`src/lab/web/`), servido pelo próprio FastAPI na rai
 | POST | `/v1/ask` | texto livre + tokens + latência |
 | POST | `/v1/extract-vacation` | texto livre -> JSON validado (Pydantic) |
 | POST | `/v1/ask/stream` | resposta em SSE |
+| POST | `/v1/chat` | conversa com memória (sem `session_id` abre uma sessão) |
+| POST | `/v1/chat/stream` | idem, em SSE (`session`, pedaços, `done`, `error`) |
+| GET | `/v1/chat/{id}` | histórico, resumo e uso do contexto |
+| DELETE | `/v1/chat/{id}` | apaga a conversa |
 
 ```bash
 curl -X POST localhost:8000/v1/ask -H 'Content-Type: application/json' \
@@ -40,7 +44,8 @@ curl -X POST localhost:8000/v1/ask -H 'Content-Type: application/json' \
 
 - [x] Fase 0: setup (uv, ruff, pytest, CI)
 - [x] Fase 1: LLM básico (texto, saída estruturada, streaming), já como API em Docker
-- [ ] Fase 2: chat no terminal com memória
+- [x] Fase 2: chat com memória (histórico por sessão, janela de contexto e resumo)
+- [ ] Fase 3: API em camadas
 
 ## Licença
 

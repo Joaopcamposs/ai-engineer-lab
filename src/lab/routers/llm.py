@@ -1,10 +1,8 @@
 """Rotas da fase 1: os três modos de chamar o LLM (texto, estruturado e streaming)."""
 
-import json
 import logging
 from collections.abc import Iterator
 from dataclasses import asdict
-from enum import StrEnum
 
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
@@ -20,23 +18,11 @@ from lab.schemas import (
     ExtractionRequest,
     VacationRequest,
 )
+from lab.sse import SseEvent, sse
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/v1", tags=["llm"])
-
-
-class StreamEvent(StrEnum):
-    """Eventos SSE além dos pedaços de texto (que vão como `data:` sem nome)."""
-
-    DONE = "done"
-    ERROR = "error"
-
-
-def _sse(data: dict[str, str], event: StreamEvent | None = None) -> str:
-    """Formata um evento Server-Sent Events."""
-    head = f"event: {event}\n" if event else ""
-    return f"{head}data: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
 @router.post(
@@ -78,11 +64,11 @@ def post_ask_stream(body: AskRequest, llm: LLMDep) -> StreamingResponse:
                 system=body.system or DEFAULT_SYSTEM_PROMPT,
                 temperature=body.temperature,
             ):
-                yield _sse({"text": chunk})
-            yield _sse({}, StreamEvent.DONE)
+                yield sse({"text": chunk})
+            yield sse({}, SseEvent.DONE)
         except genai_errors.APIError as exc:
             logger.error("Falha no provedor durante o streaming: %s", exc)
-            yield _sse({"error": PROVIDER_ERROR_MESSAGE}, StreamEvent.ERROR)
+            yield sse({"error": PROVIDER_ERROR_MESSAGE}, SseEvent.ERROR)
 
     return StreamingResponse(events(), media_type="text/event-stream")
 

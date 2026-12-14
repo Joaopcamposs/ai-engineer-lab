@@ -118,3 +118,11 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
 .dialog-actions { display: flex; justify-content: flex-end; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; transition: none !important; } }
+
+/* Indicador de contexto (fase 2) */
+.context { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 640px; margin: 0 auto; padding: 4px 16px; color: var(--muted); font-size: .8rem; flex: none; }
+.context[hidden], .badge[hidden] { display: none; }
+.meter { flex: 1; height: 4px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.badge { background: var(--surface-2); color: var(--accent); padding: 1px 8px; border-radius: 999px; }
+.notice { align-self: center; color: var(--muted); font-size: .8rem; }

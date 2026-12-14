@@ -10,21 +10,32 @@ from fastapi.staticfiles import StaticFiles
 
 from lab import __version__
 from lab.errors import register_error_handlers
-from lab.routers import health, llm
+from lab.routers import chat, health, llm
+from lab.services.conversation import ConversationService
 from lab.services.llm import LLM
+from lab.services.memory import SessionStore
 from lab.settings import Settings
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 
 
-def create_app(llm_service: LLM | None = None) -> FastAPI:
-    """Monta a aplicação. Nos testes, injete um `LLM` falso; sem argumento usa o Gemini real."""
+def create_app(llm_service: LLM | None = None, settings: Settings | None = None) -> FastAPI:
+    """Monta a aplicação. Nos testes, injete um `LLM` falso; sem argumentos usa o Gemini real."""
+    settings = settings or Settings.from_env()
+    llm_service = llm_service or LLM.from_settings(settings)
     app = FastAPI(title="ai-engineer-lab", version=__version__)
-    app.state.llm = llm_service or LLM.from_settings(Settings.from_env())
+    app.state.llm = llm_service
+    app.state.conversation = ConversationService(
+        llm_service,
+        SessionStore(settings.max_sessions),
+        limit_tokens=settings.context_limit_tokens,
+        keep_messages=settings.keep_messages,
+    )
 
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(llm.router)
+    app.include_router(chat.router)
 
     # Por último: a raiz serve o front e não pode esconder as rotas da API.
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

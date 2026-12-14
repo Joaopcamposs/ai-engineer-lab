@@ -66,30 +66,78 @@ function addMessage(kind, text = "") {
   scrollToEnd();
   return el;
 }
+function addNotice(text) {
+  const el = document.createElement("div");
+  el.className = "notice";
+  el.textContent = text;
+  chat.appendChild(el);
+  scrollToEnd();
+}
 function showTyping(el) { el.innerHTML = '<span class="typing" aria-label="Lana está digitando"><i></i><i></i><i></i></span>'; }
 function showError(el, text) { el.className = "msg bot error"; el.textContent = text; }
 
+/* ---------- Sessão e contexto ---------- */
+const SESSION_KEY = "lana.session";
+let sessionId = sessionStorage.getItem(SESSION_KEY);
+let contextLimit = null;
+
+function setSession(id) {
+  sessionId = id;
+  if (id) sessionStorage.setItem(SESSION_KEY, id);
+  else sessionStorage.removeItem(SESSION_KEY);
+}
+function renderContext(context) {
+  const el = $("context");
+  if (!context) { el.hidden = true; return; }
+  contextLimit = context.limit_tokens;
+  const pct = Math.min(100, Math.round((context.estimated_tokens / context.limit_tokens) * 100));
+  $("context-text").textContent = `${context.messages} msgs · ~${context.estimated_tokens}/${context.limit_tokens} tokens`;
+  $("context-fill").style.width = `${pct}%`;
+  $("context-summary").hidden = !context.summary_active;
+  el.hidden = false;
+}
+async function restoreHistory() {
+  if (!sessionId) return;
+  const res = await fetch(`/v1/chat/${sessionId}`);
+  if (!res.ok) { setSession(null); return; }
+  const data = await res.json();
+  for (const m of data.messages) addMessage(m.role === "user" ? "user" : "bot", m.text);
+  renderContext(data.context);
+}
+
 /* ---------- Chamadas à API ---------- */
-function requestBody(question) {
-  const body = { question, temperature: settings.temperature };
+function requestBody(message) {
+  const body = { message, temperature: settings.temperature };
+  if (sessionId) body.session_id = sessionId;
   if (settings.system.trim()) body.system = settings.system.trim();
   return JSON.stringify(body);
 }
+async function post(path, message, signal) {
+  let res = await fetch(path, { method: "POST", headers: JSON_HEADERS, body: requestBody(message), signal });
+  if (res.status === 404 && sessionId) { // sessão perdida (ex.: servidor reiniciou)
+    setSession(null);
+    addNotice("A conversa anterior expirou; começando uma nova.");
+    res = await fetch(path, { method: "POST", headers: JSON_HEADERS, body: requestBody(message), signal });
+  }
+  if (res.status === 409) throw new Error("A Lana ainda está respondendo. Aguarde um instante.");
+  if (res.status === 502) throw new Error(PROVIDER_ERROR);
+  if (!res.ok) throw new Error(`Erro ${res.status}`);
+  return res;
+}
 
-async function fetchFullAnswer(question, el, signal) {
-  const res = await fetch("/v1/ask", { method: "POST", headers: JSON_HEADERS, body: requestBody(question), signal });
-  if (!res.ok) throw new Error(res.status === 502 ? PROVIDER_ERROR : `Erro ${res.status}`);
-  const data = await res.json();
+async function fetchFullAnswer(message, el, signal) {
+  const data = await (await post("/v1/chat", message, signal)).json();
+  setSession(data.session_id);
   el.innerHTML = data.text ? renderMarkdown(data.text) : "<p><em>(resposta vazia)</em></p>";
   const meta = document.createElement("div");
   meta.className = "meta";
   meta.textContent = `${data.model} · ${data.total_tokens} tokens · ${data.latency_s.toFixed(2)}s · ${data.stop_reason}`;
   el.appendChild(meta);
+  renderContext(data.context);
 }
 
-async function fetchStreamedAnswer(question, el, signal) {
-  const res = await fetch("/v1/ask/stream", { method: "POST", headers: JSON_HEADERS, body: requestBody(question), signal });
-  if (!res.ok) throw new Error(`Erro ${res.status}`);
+async function fetchStreamedAnswer(message, el, signal) {
+  const res = await post("/v1/chat/stream", message, signal);
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "", text = "";
   for (;;) {
@@ -102,10 +150,15 @@ async function fetchStreamedAnswer(question, el, signal) {
       const type = (raw.match(/^event: (.*)$/m) || [])[1];
       const data = (raw.match(/^data: (.*)$/m) || [])[1];
       if (type === "error") throw new Error(PROVIDER_ERROR);
-      if (type || !data) continue;
-      text += JSON.parse(data).text;
-      el.innerHTML = renderMarkdown(text);
-      scrollToEnd();
+      if (!data) continue;
+      const payload = JSON.parse(data);
+      if (type === "session") setSession(payload.session_id);
+      else if (type === "done") renderContext(payload.context);
+      else if (!type) {
+        text += payload.text;
+        el.innerHTML = renderMarkdown(text);
+        scrollToEnd();
+      }
     }
   }
   if (!text) el.innerHTML = "<p><em>(resposta vazia)</em></p>";
@@ -150,5 +203,10 @@ input.addEventListener("keydown", (e) => {
 });
 input.addEventListener("input", growInput);
 document.querySelectorAll(".chip").forEach((chip) => chip.addEventListener("click", () => ask(chip.textContent)));
-$("new-chat").addEventListener("click", () => { controller?.abort(); location.reload(); });
-input.focus();
+$("new-chat").addEventListener("click", async () => {
+  controller?.abort();
+  if (sessionId) await fetch(`/v1/chat/${sessionId}`, { method: "DELETE" }).catch(() => {});
+  setSession(null);
+  location.reload();
+});
+restoreHistory().finally(() => input.focus());

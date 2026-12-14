@@ -15,7 +15,7 @@ Regra: só avança quando a verificação da fase passa. Gabaritos: `rh-copilot`
 |---|------|-----------|-----------|
 | 0 | Setup | repo, uv, ruff, pytest, Makefile, CI mínima | higiene de projeto |
 | 1 | LLM básico | script que chama o modelo | prompt, temperatura, tokens, custo, saída estruturada (Pydantic), streaming |
-| 2 | Chat no terminal | loop com memória em lista | system prompt, janela de contexto, truncar/resumir histórico |
+| 2 | Chat com memória | sessões em memória, histórico reenviado a cada turno | system prompt, janela de contexto, truncar/resumir histórico |
 | 3 | API em camadas | evoluir a API da fase 1 (já existe, com SSE e Docker) | separar camadas, erros padronizados, CORS, app factory |
 | 4 | Dados de RH | SQLite + seed fictício + repositório | grounding simples (dados no prompt), camadas |
 | 5 | Tool calling cru | 1 tool chamada "na mão" (sem framework) | JSON schema de tool, loop de chamada, entender o que o framework esconde |

@@ -71,3 +71,57 @@ class ErrorResponse(BaseModel):
     """Corpo padrão de erro, sem detalhes internos."""
 
     error: str
+
+
+class ChatRequest(BaseModel):
+    """Mensagem de uma conversa com memória; sem `session_id` abre uma conversa nova."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"message": "Meu nome é Carla.", "temperature": 0.3}]}
+    )
+
+    message: str = Field(min_length=1, max_length=4000)
+    session_id: str | None = Field(default=None, max_length=64)
+    system: str | None = Field(default=None, max_length=2000)
+    temperature: float = Field(default=0.7, ge=0, le=2)
+
+
+class ContextOut(BaseModel):
+    """Uso da janela de contexto: quando passa do limite, as mensagens antigas viram resumo."""
+
+    messages: int
+    estimated_tokens: int
+    limit_tokens: int
+    summary_active: bool
+    summaries_done: int
+
+
+class ChatResponse(BaseModel):
+    """Resposta de um turno, com a sessão para continuar a conversa."""
+
+    session_id: str
+    text: str
+    model: str
+    input_tokens: int
+    output_tokens: int
+    reasoning_tokens: int
+    total_tokens: int
+    latency_s: float
+    stop_reason: str
+    context: ContextOut
+
+
+class MessageOut(BaseModel):
+    """Uma fala do histórico."""
+
+    role: str
+    text: str
+
+
+class HistoryResponse(BaseModel):
+    """Histórico e estado da conversa, usado para restaurar a tela."""
+
+    session_id: str
+    messages: list[MessageOut]
+    summary: str
+    context: ContextOut

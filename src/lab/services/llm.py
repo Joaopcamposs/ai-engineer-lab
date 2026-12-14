@@ -65,7 +65,7 @@ class LLM:
 
     def ask(
         self,
-        prompt: str,
+        prompt: str | list[types.Content],
         *,
         system: str | None = None,
         temperature: float = 0.7,
@@ -73,6 +73,8 @@ class LLM:
         reasoning_budget: int | None = None,
     ) -> Answer:
         """Uma pergunta, uma resposta em texto.
+
+        `prompt` é um texto ou o histórico da conversa como lista de `types.Content`.
 
         `temperature`: 0 é mais determinístico, ~1 é mais variado. `reasoning_budget`: tokens de
         "pensamento" (0 desliga, None usa o padrão do modelo).
@@ -107,7 +109,11 @@ class LLM:
         return schema.model_validate_json(response.text or "")
 
     def ask_stream(
-        self, prompt: str, *, system: str | None = None, temperature: float = 0.7
+        self,
+        prompt: str | list[types.Content],
+        *,
+        system: str | None = None,
+        temperature: float = 0.7,
     ) -> Iterator[str]:
         """Devolve a resposta em pedaços de texto, conforme o modelo gera."""
         for chunk in self._client.models.generate_content_stream(
