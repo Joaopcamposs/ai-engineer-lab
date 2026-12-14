@@ -23,6 +23,8 @@ class Settings:
     context_limit_tokens: int = 1500
     keep_messages: int = 4
     max_sessions: int = 200
+    # Origens liberadas no CORS (vazio = mesma origem apenas, que é o caso do front embutido).
+    cors_origins: tuple[str, ...] = ()
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -34,4 +36,9 @@ class Settings:
             context_limit_tokens=int(os.getenv("CONTEXT_LIMIT_TOKENS", "1500")),
             keep_messages=int(os.getenv("KEEP_MESSAGES", "4")),
             max_sessions=int(os.getenv("MAX_SESSIONS", "200")),
+            cors_origins=tuple(
+                origin.strip()
+                for origin in os.getenv("CORS_ORIGINS", "").split(",")
+                if origin.strip()
+            ),
         )

@@ -51,3 +51,10 @@
 - **Bug achado no Chrome:** apertar Parar e mandar outra mensagem dava 409 para sempre. O Starlette não fecha o gerador síncrono quando o cliente desconecta, então o `finally` que solta a trava nunca rodava. Correção: o router usa um gerador assíncrono que chama `next` em thread e fecha o gerador no `finally`. Ressalva: um gerador que nunca chegou a iniciar não executa o `finally` ao ser fechado.
 - Front: `session_id` no `sessionStorage`, histórico restaurado ao recarregar, indicador de contexto (mensagens, tokens estimados, selo de resumo ativo).
 - Estimar por caracteres é grosseiro; a fase 10 pode trocar por contagem real de tokens.
+
+## Fase 3: API em camadas (enxuta)
+- As camadas já existiam desde a refatoração; a fase ficou com o que faltava: **formato único de erro**, **CORS** e **id de requisição**.
+- Erro: tudo é `{"error": ...}`. Validação (422) acrescenta `details` com campo e mensagem, **sem devolver o valor enviado** (o handler padrão do FastAPI ecoa a entrada). Rotas inexistentes também seguem o formato.
+- CORS: só liga com `CORS_ORIGINS` (lista separada por vírgula). Vazio = nenhum header CORS; o front embutido é mesma origem e não precisa. Métodos e headers liberados são só os usados.
+- `X-Request-ID`: aproveita o do cliente ou gera um, devolve no header e entra no log de falhas 5xx.
+- Detalhe: `GET /v1/ask` dá 404 e não 405, porque o `StaticFiles` montado em `/` casa antes do 405; não vale um teste para isso.

@@ -67,10 +67,18 @@ class HealthResponse(BaseModel):
     model: str
 
 
+class FieldError(BaseModel):
+    """Um campo inválido da requisição."""
+
+    field: str = Field(description="Caminho do campo, ex.: `body.question`")
+    message: str
+
+
 class ErrorResponse(BaseModel):
-    """Corpo padrão de erro, sem detalhes internos."""
+    """Corpo padrão de erro, sem detalhes internos. `details` só aparece em erros de validação."""
 
     error: str
+    details: list[FieldError] | None = None
 
 
 class ChatRequest(BaseModel):

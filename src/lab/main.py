@@ -6,10 +6,12 @@ Rodar: `make run` e abrir http://localhost:8000 (chat) ou /docs (Swagger).
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from lab import __version__
 from lab.errors import register_error_handlers
+from lab.request_id import HEADER, register_request_id
 from lab.routers import chat, health, llm
 from lab.services.conversation import ConversationService
 from lab.services.llm import LLM
@@ -33,6 +35,15 @@ def create_app(llm_service: LLM | None = None, settings: Settings | None = None)
     )
 
     register_error_handlers(app)
+    register_request_id(app)
+    if settings.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(settings.cors_origins),
+            allow_methods=["GET", "POST", "DELETE"],
+            allow_headers=["Content-Type", HEADER],
+            expose_headers=[HEADER],
+        )
     app.include_router(health.router)
     app.include_router(llm.router)
     app.include_router(chat.router)

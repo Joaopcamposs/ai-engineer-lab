@@ -3,9 +3,12 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from google.genai import errors as genai_errors
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from lab.schemas import ErrorResponse, FieldError
 from lab.services.conversation import SessionBusyError, SessionNotFoundError
 
 logger = logging.getLogger(__name__)
@@ -32,4 +35,24 @@ def register_error_handlers(app: FastAPI) -> None:
         """Outra mensagem da mesma sessão ainda está sendo respondida."""
         return JSONResponse(
             status_code=409, content={"error": "A conversa está respondendo outra mensagem."}
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+        """Requisição inválida: lista os campos com problema, sem devolver os valores enviados."""
+        details = [
+            FieldError(field=".".join(str(part) for part in err["loc"]), message=err["msg"])
+            for err in exc.errors()
+        ]
+        body = ErrorResponse(error="Requisição inválida.", details=details)
+        return JSONResponse(status_code=422, content=body.model_dump())
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+        """Rota inexistente, método errado etc.: mesmo formato `{"error": ...}` do resto da API."""
+        body = ErrorResponse(error=str(exc.detail))
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=body.model_dump(exclude_none=True),
+            headers=exc.headers,
         )

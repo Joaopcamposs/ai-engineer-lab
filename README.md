@@ -45,7 +45,8 @@ curl -X POST localhost:8000/v1/ask -H 'Content-Type: application/json' \
 - [x] Fase 0: setup (uv, ruff, pytest, CI)
 - [x] Fase 1: LLM básico (texto, saída estruturada, streaming), já como API em Docker
 - [x] Fase 2: chat com memória (histórico por sessão, janela de contexto e resumo)
-- [ ] Fase 3: API em camadas
+- [x] Fase 3: API em camadas (erro único, CORS, request id)
+- [ ] Fase 4: dados de RH em SQLite
 
 ## Licença
 
