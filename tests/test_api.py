@@ -20,7 +20,7 @@ def test_ask(client: TestClient, models: FakeModels) -> None:
     assert body["text"] == "ola"
     assert body["total_tokens"] == 6
     assert body["stop_reason"] == "STOP"
-    assert models.calls[0]["config"].system_instruction  # system padrão aplicado
+    assert models.calls[0].config.system_instruction  # system padrão aplicado
 
 
 @pytest.mark.parametrize(

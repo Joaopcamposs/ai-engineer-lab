@@ -2,7 +2,6 @@
 
 import logging
 from collections.abc import Iterator
-from dataclasses import asdict
 
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
@@ -42,7 +41,7 @@ def post_ask(body: AskRequest, llm: LLMDep) -> AskResponse:
         temperature=body.temperature,
         max_tokens=body.max_tokens,
     )
-    return AskResponse(**asdict(answer), total_tokens=answer.total_tokens)
+    return AskResponse.model_validate(answer)
 
 
 @router.post(

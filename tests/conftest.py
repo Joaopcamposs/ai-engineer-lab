@@ -1,5 +1,7 @@
 """Fixtures compartilhadas: um SDK falso na fronteira externa, sem rede e sem custo."""
 
+from collections.abc import Iterator
+from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -8,6 +10,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from google import genai
+from google.genai import types
 from pydantic import BaseModel
 
 from lab.main import create_app
@@ -20,6 +23,15 @@ from lab.settings import Settings
 load_dotenv()
 
 
+@dataclass(frozen=True, slots=True)
+class Call:
+    """Uma chamada recebida pelo SDK falso."""
+
+    model: str
+    contents: Any
+    config: types.GenerateContentConfig
+
+
 class FakeModels:
     """Imita `client.models` do SDK do Gemini e guarda o que recebeu."""
 
@@ -29,14 +41,16 @@ class FakeModels:
         self.parsed = parsed
         self.summary_text = "resumo da conversa"
         self.error: Exception | None = None
-        self.calls: list[dict[str, Any]] = []
+        self.calls: list[Call] = []
 
-    def generate_content(self, **kwargs: Any) -> SimpleNamespace:
+    def generate_content(
+        self, model: str, contents: Any, config: types.GenerateContentConfig
+    ) -> SimpleNamespace:
         """Devolve uma resposta fixa com 4 tokens de entrada e 2 de saída."""
         if self.error:
             raise self.error
-        self.calls.append(kwargs)
-        is_summary = kwargs["config"].system_instruction == SUMMARY_SYSTEM_PROMPT
+        self.calls.append(Call(model, contents, config))
+        is_summary = config.system_instruction == SUMMARY_SYSTEM_PROMPT
         return SimpleNamespace(
             text=self.summary_text if is_summary else self.text,
             parsed=self.parsed,
@@ -46,11 +60,13 @@ class FakeModels:
             ),
         )
 
-    def generate_content_stream(self, **kwargs: Any):
+    def generate_content_stream(
+        self, model: str, contents: Any, config: types.GenerateContentConfig
+    ) -> Iterator[SimpleNamespace]:
         """Emite pedaços (um deles vazio, que o serviço deve ignorar)."""
         if self.error:
             raise self.error
-        self.calls.append(kwargs)
+        self.calls.append(Call(model, contents, config))
         for piece in ["a", "", "b"]:
             yield SimpleNamespace(text=piece)
 

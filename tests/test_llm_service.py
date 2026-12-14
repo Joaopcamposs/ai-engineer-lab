@@ -20,7 +20,7 @@ def test_ask_returns_text_tokens_and_config(llm: LLM, models: FakeModels) -> Non
     assert answer.text == "ola"
     assert (answer.input_tokens, answer.output_tokens) == (4, 2)
     assert answer.total_tokens == 6
-    config = models.calls[0]["config"]
+    config = models.calls[0].config
     assert config.system_instruction == "seja breve"
     assert config.temperature == 0.1
 

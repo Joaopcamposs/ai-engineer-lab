@@ -26,6 +26,8 @@ class AskRequest(BaseModel):
 class AskResponse(BaseModel):
     """Resposta do modelo com o consumo e a latência da chamada."""
 
+    model_config = ConfigDict(from_attributes=True)
+
     text: str
     model: str
     input_tokens: int
@@ -96,6 +98,8 @@ class ChatRequest(BaseModel):
 
 class ContextOut(BaseModel):
     """Uso da janela de contexto: quando passa do limite, as mensagens antigas viram resumo."""
+
+    model_config = ConfigDict(from_attributes=True)
 
     messages: int
     estimated_tokens: int

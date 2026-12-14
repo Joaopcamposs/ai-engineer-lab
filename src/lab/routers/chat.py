@@ -2,7 +2,6 @@
 
 import logging
 from collections.abc import AsyncIterator
-from dataclasses import asdict
 from typing import Any
 
 from anyio import to_thread
@@ -27,14 +26,13 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/v1/chat", tags=["chat"])
 
-NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"model": ErrorResponse}}
-BUSY: dict[int | str, dict[str, Any]] = {409: {"model": ErrorResponse}}
+ERROR_BODY: dict[str, Any] = {"model": ErrorResponse}
 
 
 @router.post(
     "",
     response_model=ChatResponse,
-    responses={**NOT_FOUND, **BUSY, 502: {"model": ErrorResponse}},
+    responses={404: ERROR_BODY, 409: ERROR_BODY, 502: ERROR_BODY},
     summary="Mensagem em uma conversa com memória",
     description=(
         "Sem `session_id` abre uma conversa nova e devolve o id; com ele, o modelo lembra do que "
@@ -46,17 +44,24 @@ def post_chat(body: ChatRequest, conversation: ConversationDep) -> ChatResponse:
     turn = conversation.reply(
         body.message, body.session_id, system=body.system, temperature=body.temperature
     )
+    answer = turn.answer
     return ChatResponse(
         session_id=turn.session_id,
-        **asdict(turn.answer),
-        total_tokens=turn.answer.total_tokens,
-        context=ContextOut(**asdict(turn.context)),
+        text=answer.text,
+        model=answer.model,
+        input_tokens=answer.input_tokens,
+        output_tokens=answer.output_tokens,
+        reasoning_tokens=answer.reasoning_tokens,
+        total_tokens=answer.total_tokens,
+        latency_s=answer.latency_s,
+        stop_reason=answer.stop_reason,
+        context=ContextOut.model_validate(turn.context),
     )
 
 
 @router.post(
     "/stream",
-    responses={**NOT_FOUND, **BUSY},
+    responses={404: ERROR_BODY, 409: ERROR_BODY},
     summary="Mensagem com memória e resposta em streaming (SSE)",
     description=(
         "Eventos: `event: session` (id da sessão), `data` com cada pedaço de texto, "
@@ -83,7 +88,10 @@ def post_chat_stream(body: ChatRequest, conversation: ConversationDep) -> Stream
                     case StreamChunk(text=text):
                         yield sse({"text": text})
                     case StreamFinished(context=context):
-                        yield sse({"context": asdict(context)}, SseEvent.DONE)
+                        yield sse(
+                            {"context": ContextOut.model_validate(context).model_dump()},
+                            SseEvent.DONE,
+                        )
         except genai_errors.APIError as exc:
             logger.error("Falha no provedor durante o streaming: %s", exc)
             yield sse({"error": PROVIDER_ERROR_MESSAGE}, SseEvent.ERROR)
@@ -96,7 +104,7 @@ def post_chat_stream(body: ChatRequest, conversation: ConversationDep) -> Stream
 @router.get(
     "/{session_id}",
     response_model=HistoryResponse,
-    responses=NOT_FOUND,
+    responses={404: ERROR_BODY},
     summary="Histórico de uma conversa",
     description="Devolve as mensagens recentes, o resumo (se houver) e o uso do contexto.",
 )
@@ -107,7 +115,7 @@ def get_chat(session_id: str, conversation: ConversationDep) -> HistoryResponse:
         session_id=session.id,
         messages=[MessageOut(role=m.role.value, text=m.text) for m in session.messages],
         summary=session.summary,
-        context=ContextOut(**asdict(conversation.context_info(session))),
+        context=ContextOut.model_validate(conversation.context_info(session)),
     )
 
 

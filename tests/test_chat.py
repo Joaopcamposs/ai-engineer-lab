@@ -30,13 +30,13 @@ def texts(contents: list) -> list[str]:
 def test_follow_up_sends_the_whole_history(client: TestClient, models: FakeModels) -> None:
     first = chat(client, "Meu nome é Carla")
     chat(client, "Qual é o meu nome?", first["session_id"])
-    assert texts(models.calls[-1]["contents"]) == ["Meu nome é Carla", "ola", "Qual é o meu nome?"]
+    assert texts(models.calls[-1].contents) == ["Meu nome é Carla", "ola", "Qual é o meu nome?"]
 
 
 def test_sessions_are_isolated(client: TestClient, models: FakeModels) -> None:
     chat(client, "segredo da sessão A")
     chat(client, "oi da sessão B")
-    assert texts(models.calls[-1]["contents"]) == ["oi da sessão B"]
+    assert texts(models.calls[-1].contents) == ["oi da sessão B"]
 
 
 def test_unknown_session_is_404(client: TestClient) -> None:
@@ -74,11 +74,11 @@ def test_old_messages_become_a_summary_over_the_limit(
     assert history["summary"] == "resumo da conversa"
     assert len(history["messages"]) < 10  # as antigas saíram do histórico
     summary_calls = [
-        c for c in models.calls if c["config"].system_instruction == SUMMARY_SYSTEM_PROMPT
+        c for c in models.calls if c.config.system_instruction == SUMMARY_SYSTEM_PROMPT
     ]
     assert summary_calls
     # O resumo vai no system prompt das chamadas seguintes.
-    assert "resumo da conversa" in models.calls[-1]["config"].system_instruction
+    assert "resumo da conversa" in str(models.calls[-1].config.system_instruction)
 
 
 def test_failed_turn_does_not_pollute_the_history(client: TestClient, models: FakeModels) -> None:
