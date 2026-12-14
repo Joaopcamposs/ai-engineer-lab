@@ -10,14 +10,17 @@ O roteiro completo está em [PLANO.md](PLANO.md). Cada fase vira uma tag (`fase-
 ```bash
 cp .env.example .env   # preencha GOOGLE_API_KEY quando chegar a fase 1
 make install
-make test
+make test       # unitários, sem rede
+make test-int   # chama o Gemini de verdade (custa tokens)
 make lint
+make demo-1     # demo da fase 1
 ```
 
 ## Progresso
 
 - [x] Fase 0: setup (uv, ruff, pytest, CI)
-- [ ] Fase 1: LLM básico
+- [x] Fase 1: LLM básico (texto, saída estruturada, streaming) - `make demo-1`
+- [ ] Fase 2: chat no terminal com memória
 
 ## Licença
 

@@ -1,4 +1,4 @@
-.PHONY: install format lint test
+.PHONY: install format lint test test-int demo-1
 
 install:
 	uv sync
@@ -11,3 +11,9 @@ lint:
 
 test:
 	uv run pytest
+
+test-int:
+	uv run pytest -m integration
+
+demo-1:
+	uv run python -m lab.demos.fase01
