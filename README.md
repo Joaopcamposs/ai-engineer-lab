@@ -28,7 +28,7 @@ Chat em HTML/CSS/JS puros (`src/lab/web/`), servido pelo próprio FastAPI na rai
 |---|---|---|
 | GET | `/health` | status e modelo |
 | POST | `/v1/ask` | texto livre + tokens + latência |
-| POST | `/v1/extract-vacation` | texto livre -> JSON validado (Pydantic) |
+| POST | `/v1/extract-vacation` | texto livre -> JSON validado (Pydantic); 422 se o texto não for um pedido de férias completo |
 | POST | `/v1/ask/stream` | resposta em SSE |
 | GET | `/v1/demo-users` | usuários do login simulado (só demo, some na fase 7) |
 | GET | `/v1/me` | usuário atual |

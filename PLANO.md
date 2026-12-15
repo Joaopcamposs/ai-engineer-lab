@@ -21,7 +21,7 @@ Regra: só avança quando a verificação da fase passa. Gabaritos: `rh-copilot`
 | 5 | Tool calling cru | 1 tool chamada "na mão" (sem framework) | JSON schema de tool, loop de chamada, entender o que o framework esconde |
 | 6 | Agente LangGraph | 4-5 tools, loop ReAct, estado, checkpointer | StateGraph, memória por sessão, human-in-the-loop para ações sensíveis |
 | 7 | Segurança | JWT, perfis (funcionário/gestor/RH), autorização **dentro das tools** | prompt injection, least privilege, filtro de saída, LGPD (apagar histórico) |
-| 8 | **RAG** | base de políticas de RH (PDF/MD fictícios) com citações | chunking, embeddings, vector store (pgvector/Qdrant), **busca híbrida BM25+vetor**, **reranking**, contextual retrieval, RAG como tool; depois **agentic RAG** (avalia, reescreve consulta, tenta de novo) |
+| 8 | **RAG** | base de políticas de RH (PDF/MD fictícios) com citações | chunking, embeddings, vector store (**pgvector**, decidido no `DIARIO.md`), **busca híbrida BM25+vetor**, **reranking**, contextual retrieval, RAG como tool; depois **agentic RAG** (avalia, reescreve consulta, tenta de novo) |
 | 9 | **Evals** | dataset dourado + suíte rodando no CI | faltou RAG? medir: faithfulness, answer relevancy, context precision/recall (Ragas); acurácia de tool-call; LLM-as-judge; testes de regressão e de injeção |
 | 10 | **Observabilidade** | tracing de cada run | Langfuse/Phoenix ou OpenTelemetry: trace, latência, tokens, custo por usuário, alertas |
 | 11 | Text-to-SQL seguro | consulta livre somente leitura (como a Lana) | engine read-only, allowlist de tabelas, validação de SQL, limite de linhas, auditoria |

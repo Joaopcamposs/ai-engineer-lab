@@ -64,6 +64,16 @@ class VacationRequest(BaseModel):
     start_date: str = Field(description="Data de início no formato AAAA-MM-DD")
 
 
+class VacationDraft(BaseModel):
+    """Rascunho da extração: campo `null` quando o texto não informa o dado (não inventar)."""
+
+    name: str | None = Field(description="Nome de quem pede; null se o texto não disser")
+    days: int | None = Field(description="Dias de férias pedidos; null se o texto não disser")
+    start_date: str | None = Field(
+        description="Data de início no formato AAAA-MM-DD; null se o texto não disser"
+    )
+
+
 class HealthResponse(BaseModel):
     """Estado do serviço."""
 

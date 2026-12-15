@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from google.genai import errors as genai_errors
 from pydantic import BaseModel
 
-from lab.schemas import VacationRequest
+from lab.schemas import VacationDraft
 from tests.conftest import FakeModels
 
 
@@ -31,10 +31,27 @@ def test_ask_rejects_invalid_input(client: TestClient, payload: dict[str, object
 
 
 def test_extract_vacation(client: TestClient, models: FakeModels) -> None:
-    parsed: BaseModel = VacationRequest(name="Ana", days=10, start_date="2027-03-15")
+    parsed: BaseModel = VacationDraft(name="Ana", days=10, start_date="2027-03-15")
     models.parsed = parsed
     res = client.post("/v1/extract-vacation", json={"text": "Ana quer 10 dias em 15/03/2027"})
     assert res.json() == {"name": "Ana", "days": 10, "start_date": "2027-03-15"}
+
+
+@pytest.mark.parametrize(
+    "draft",
+    [
+        VacationDraft(name=None, days=None, start_date=None),
+        VacationDraft(name="Ana", days=None, start_date="2027-03-15"),
+    ],
+)
+def test_extract_vacation_without_enough_data_is_422(
+    client: TestClient, models: FakeModels, draft: VacationDraft
+) -> None:
+    """Regressão: texto sem pedido de férias devolvia dados inventados."""
+    models.parsed = draft
+    res = client.post("/v1/extract-vacation", json={"text": "Qual o horário do almoço?"})
+    assert res.status_code == 422
+    assert res.json() == {"error": "O texto não descreve um pedido de férias."}
 
 
 def test_stream_sse(client: TestClient) -> None:

@@ -7,6 +7,11 @@ SUMMARY_SYSTEM_PROMPT = (
     "números, datas e decisões. Escreva só o resumo, sem comentários."
 )
 
+EXTRACTION_SYSTEM_PROMPT = (
+    "Extraia o pedido de férias do texto. Preencha só o que o texto disser de forma explícita; "
+    "o que faltar fica null. Nunca invente nome, dias ou datas."
+)
+
 GROUNDING_INSTRUCTIONS = (
     "Para perguntas sobre o funcionário consultado (cadastro, jornada, banco de horas, marcações, "
     "férias), use SOMENTE os dados entre <dados_rh> e </dados_rh>. Se a informação não estiver "

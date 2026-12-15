@@ -19,7 +19,7 @@
 - Sintoma: `/v1/perguntar` devolvia `texto: ""` com status 200.
 - Causa: o Swagger pré-preenche campos opcionais com valores de exemplo (`"system": "string"`, `"max_tokens": 1`). Com `max_tokens=1` o Gemini corta a resposta e devolve texto vazio com `finish_reason=MAX_TOKENS`.
 - Correção: a API agora devolve `motivo_parada` (STOP ou MAX_TOKENS) e o `/docs` traz exemplos realistas.
-- Lição: resposta vazia com status 200 é silenciosa. Sempre expor o motivo de parada, e lembrar do bug nas evals da fase 9. Pendente: a extração de férias devolve dados inventados quando o texto não é um pedido de férias.
+- Lição: resposta vazia com status 200 é silenciosa. Sempre expor o motivo de parada, e lembrar do bug nas evals da fase 9. (A extração de férias inventando dados foi corrigida depois: ver "Ajustes pós-fase 4".)
 
 ## Fase 1.2: front de chat e identidade visual
 - Front em HTML/CSS/JS puros, servido pelo FastAPI via `StaticFiles` montado em `/` **por último**, para não esconder `/docs`, `/health` e `/v1/*`. Está em `src/lab/web/` (dentro do pacote, então a imagem Docker já o leva).
@@ -69,3 +69,8 @@
 - **Conta no código, não no LLM:** o saldo do banco de horas (período de 30 dias até ontem) é calculado por `compute_hour_bank` e o modelo só lê o resultado. Faltas e marcações incompletas são listadas à parte e ficam fora do saldo.
 - A primeira versão do prompt dizia "use somente os dados do bloco" e a Lana passou a responder "Ana Souza" para qualquer pergunta, até para fatos da conversa. Reescrevi: a regra vale só para perguntas sobre o funcionário; conceitos gerais e a conversa seguem normais. O teste de integração de memória agora usa um fato que não é de RH.
 - Verificado no Chrome: seletores "Você é" / "Perguntar sobre" (gestor só vê seus liderados), troca de usuário abre conversa nova, resposta do Gemini com o saldo e as faltas da Carla, console sem erros. O caminho 403 na UI (mensagem de acesso negado) não foi exercitado no navegador, só por teste de API.
+
+## Ajustes pós-fase 4
+- **`/v1/extract-vacation` não inventa mais:** o modelo preenche um `VacationDraft` (campos anuláveis, prompt "o que faltar fica null"); faltou nome, dias ou data, a rota responde 422 `{"error": ...}`. Antes, "Qual o horário do almoço?" voltava com nome, dias e data inventados. Regressão coberta em `tests/test_api.py` e conferida com o Gemini real. Lição para a fase 9: saída estruturada obriga o modelo a preencher o schema, então o schema precisa ter uma saída honesta ("não sei").
+- **Vector store da fase 8: pgvector.** Motivo: a fase 14 já pede Postgres, uma base só serve a relacional e a vetorial, e a busca por palavra-chave (BM25 do degrau 3) sai do full-text do próprio Postgres. Custo: o Postgres entra no Docker já na fase 8 (o SQLite segue para os dados de RH até a fase 14). Reversível: o acesso fica atrás de uma classe, trocar por Qdrant/Chroma não mexe no resto.
+- **Tags `fase-02` e `fase-03`** foram movidas para os commits após os refactors de padrão de código (sem `*` nas assinaturas e sem `**`), para a tag refletir o código que segue as regras atuais.
